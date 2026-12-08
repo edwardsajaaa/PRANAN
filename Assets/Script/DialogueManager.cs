@@ -84,7 +84,7 @@ public class DialogueManager : MonoBehaviour
 
     public void EvaluateConvergingDecisionTree()
     {
-        bool docFraud = JournalManager.Instance != null && JournalManager.Instance.hasPermitFraud;
+        bool docFraud = JournalManager.Instance != null && (JournalManager.Instance.hasDocumentClue || JournalManager.Instance.hasPermitFraud);
         bool manMade = JournalManager.Instance != null && JournalManager.Instance.hasManMadeClue;
 
         ClearOptions();

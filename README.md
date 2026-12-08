@@ -114,6 +114,11 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.7.6 - Penambahan Variabel Bukti Dokumen (`hasDocumentClue`) pada Jurnal
+- **Sinkronisasi Status Bukti Dokumen (`JournalManager` & `DialogueManager`)**:
+  - Penambahan variabel boolean `hasDocumentClue` pada `JournalManager` yang otomatis bernilai `true` saat bukti `PermitDocument` (seperti `PROP_Clue_ClipboardDocument 1` / `Hotspot_ExpiredStamp`) berhasil diverifikasi.
+  - Sinkronisasi `hasDocumentClue` dengan status tampilan Jurnal dan evaluasi cabang dialog konfrontasi Mandor (`DialogueManager`).
+
 ### Versi 1.7.5 - Dialog Radio Pasca-Inspeksi Buku Log Ekskavator
 - **Sekuens Radio Buku Log Ekskavator (`RadioDialogueManager`, `ClueInspector`, `InteractableObject`)**:
   - Penambahan opsi `ExcavatorLogbook` pada `PostInspectionRadioEvent` dan fungsi `PlayExcavatorLogbookRadio()`.
