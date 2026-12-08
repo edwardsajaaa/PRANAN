@@ -114,6 +114,11 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.7.7 - Dialog Radio Nadia Pasca-Inspeksi Dokumen Konsesi
+- **Arahan Menuju Konfrontasi Mandor (`RadioDialogueManager`, `ClueInspector`, `InteractableObject`)**:
+  - Penambahan opsi `ClipboardDocument` pada `PostInspectionRadioEvent` dan fungsi `PlayClipboardDocumentRadio()`.
+  - Setelah pemain memeriksa `PROP_Clue_ClipboardDocument 1` (`Hotspot_ExpiredStamp`) dan menutup Mode Clue Inspector, walkie-talkie otomatis muncul untuk memutar peringatan Nadia tentang angin kemarau dan posisi mandor lapangan di dekat tebing penumpukan kayu.
+
 ### Versi 1.7.6 - Penambahan Variabel Bukti Dokumen (`hasDocumentClue`) pada Jurnal
 - **Sinkronisasi Status Bukti Dokumen (`JournalManager` & `DialogueManager`)**:
   - Penambahan variabel boolean `hasDocumentClue` pada `JournalManager` yang otomatis bernilai `true` saat bukti `PermitDocument` (seperti `PROP_Clue_ClipboardDocument 1` / `Hotspot_ExpiredStamp`) berhasil diverifikasi.

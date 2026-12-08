@@ -59,6 +59,7 @@ public class RadioDialogueManager : MonoBehaviour
     private bool hasPlayedClue02Radio = false;
     private bool hasPlayedFogZoneDialogue = false;
     private bool hasPlayedLogbookRadio = false;
+    private bool hasPlayedClipboardRadio = false;
 
     private void Awake()
     {
@@ -310,6 +311,54 @@ public class RadioDialogueManager : MonoBehaviour
                 speaker = "Nadia (Radio)",
                 text = "Gila, terorganisir banget! Di depan kamu sekitar seratus meter ada area kemah pekerja. Bau solar sama asap pembakarannya mengarah ke sana pasti tenda mandornya udah dekat!",
                 duration = 8.5f,
+                postDelay = 0.2f,
+                audioClip = radioStaticSound
+            }
+        };
+
+        StartDialogueSequence(lines);
+    }
+
+    public void PlayClipboardDocumentRadio(bool waitForCurrentMonologue = true)
+    {
+        if (hasPlayedClipboardRadio) return;
+        hasPlayedClipboardRadio = true;
+        StartCoroutine(PlayClipboardDocumentRoutine(waitForCurrentMonologue));
+    }
+
+    private IEnumerator PlayClipboardDocumentRoutine(bool waitForCurrentMonologue)
+    {
+        if (waitForCurrentMonologue)
+        {
+            float maxWait = 4.0f;
+            float waited = 0f;
+            while (activeDialogueRoutine != null && waited < maxWait)
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.45f);
+        }
+        else
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+        }
+
+        Debug.Log("[RadioDialogue] Memulai dialog radio Nadia pasca-inspeksi Dokumen Konsesi...");
+
+        if (radioStaticSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(radioStaticSound, 0.7f);
+            yield return new WaitForSecondsRealtime(0.35f);
+        }
+
+        List<RadioDialogueLine> lines = new List<RadioDialogueLine>
+        {
+            new RadioDialogueLine
+            {
+                speaker = "Nadia (Radio)",
+                text = "Rangga! Angin kemarau makin kencang nih, dan aku lihat ada pergerakan mandor lapangan mereka di dekat tebing tempat numpuk kayu di depan kamu. Kalau bukti fisik sama dokumen palsunya udah di tangan, samperin dia sekarang!",
+                duration = 9.5f,
                 postDelay = 0.2f,
                 audioClip = radioStaticSound
             }

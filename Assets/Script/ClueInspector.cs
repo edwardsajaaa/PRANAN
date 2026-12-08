@@ -1203,6 +1203,11 @@ public class ClueInspector : MonoBehaviour
                 {
                     RadioDialogueManager.Instance.PlayExcavatorLogbookRadio(true);
                 }
+                else if (finishedClue.postInspectionRadio == PostInspectionRadioEvent.ClipboardDocument
+                         || finishedClue.gameObject.name.IndexOf("ClipboardDocument", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    RadioDialogueManager.Instance.PlayClipboardDocumentRadio(true);
+                }
             }
         }
     }

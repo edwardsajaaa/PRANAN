@@ -10,7 +10,8 @@ public enum PostInspectionRadioEvent
 {
     None,
     Clue02_EbonyStump,
-    ExcavatorLogbook
+    ExcavatorLogbook,
+    ClipboardDocument
 }
 
 public class InteractableObject : MonoBehaviour
