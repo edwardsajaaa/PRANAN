@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,6 +50,7 @@ public class DialogueManager : MonoBehaviour
     public Button mainMenuButton;
 
     private List<GameObject> activeOptionButtons = new List<GameObject>();
+    private Coroutine cameraFocusRoutine;
 
     private void Awake()
     {
@@ -79,7 +81,108 @@ public class DialogueManager : MonoBehaviour
         if (dialoguePanel != null) dialoguePanel.SetActive(true);
         if (endingPanel != null) endingPanel.SetActive(false);
 
-        EvaluateConvergingDecisionTree();
+        if (mandor != null)
+        {
+            if (cameraFocusRoutine != null) StopCoroutine(cameraFocusRoutine);
+            cameraFocusRoutine = StartCoroutine(LockCameraOnMandorRoutine(mandor));
+        }
+
+        ShowOpeningLine(0);
+    }
+
+    private IEnumerator LockCameraOnMandorRoutine(NPCMandor mandor)
+    {
+        Camera cam = Camera.main;
+        if (cam == null || mandor == null) yield break;
+
+        Transform playerBody = cam.transform.parent;
+        Vector3 targetPoint = mandor.GetFocusPoint();
+
+        Vector3 dirToMandor = targetPoint - cam.transform.position;
+        if (dirToMandor.sqrMagnitude < 0.001f) yield break;
+
+        Quaternion targetWorldLook = Quaternion.LookRotation(dirToMandor.normalized, Vector3.up);
+        Vector3 targetEuler = targetWorldLook.eulerAngles;
+        float targetYaw = targetEuler.y;
+        float targetPitch = targetEuler.x > 180f ? targetEuler.x - 360f : targetEuler.x;
+        targetPitch = Mathf.Clamp(targetPitch, -40f, 40f);
+
+        Quaternion startCamLocal = cam.transform.localRotation;
+        Quaternion endCamLocal = Quaternion.Euler(targetPitch, 0f, 0f);
+
+        Quaternion startBodyRot = playerBody != null ? playerBody.rotation : cam.transform.rotation;
+        Quaternion endBodyRot = Quaternion.Euler(0f, targetYaw, 0f);
+
+        float elapsed = 0f;
+        float duration = 0.65f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float ease = 1f - Mathf.Pow(1f - t, 3f);
+
+            if (playerBody != null)
+            {
+                playerBody.rotation = Quaternion.Slerp(startBodyRot, endBodyRot, ease);
+                cam.transform.localRotation = Quaternion.Slerp(startCamLocal, endCamLocal, ease);
+            }
+            else
+            {
+                cam.transform.rotation = Quaternion.Slerp(startBodyRot, targetWorldLook, ease);
+            }
+
+            yield return null;
+        }
+
+        if (playerBody != null)
+        {
+            playerBody.rotation = endBodyRot;
+            cam.transform.localRotation = endCamLocal;
+        }
+        else
+        {
+            cam.transform.rotation = targetWorldLook;
+        }
+
+        cameraFocusRoutine = null;
+    }
+
+    private void ShowOpeningLine(int step)
+    {
+        ClearOptions();
+
+        switch (step)
+        {
+            case 0:
+                if (speakerNameText != null) speakerNameText.text = "Pak Hendra (Mandor Lapangan)";
+                if (dialogueBodyText != null)
+                {
+                    dialogueBodyText.text =
+                        "<i>(Nengok sambil masang muka kaget tapi sok ramah)</i> \"Eh, halo Dek! Siapa yang ngizinin masuk ke area kerja proyek? Adik ini dari tim pemantau lingkungan itu ya?\"";
+                }
+                CreateDialogueOption("Lanjutkan...", () => ShowOpeningLine(1));
+                break;
+
+            case 1:
+                if (speakerNameText != null) speakerNameText.text = "Rangga";
+                if (dialogueBodyText != null)
+                {
+                    dialogueBodyText.text =
+                        "\"Saya Rangga, Pak. Saya ditugasin ngecek langsung laporan ratusan hektare hutan lindung yang hilang di bukit ini.\"";
+                }
+                CreateDialogueOption("Lanjutkan...", () => ShowOpeningLine(2));
+                break;
+
+            case 2:
+                if (speakerNameText != null) speakerNameText.text = "Pak Hendra (Mandor Lapangan)";
+                if (dialogueBodyText != null)
+                {
+                    dialogueBodyText.text =
+                        "<i>(Ketawa kecil sambil geleng-geleng kepala, menunjuk ke arah tumpukan kayu gelondongan)</i> \"Aduh, Dek Rangga... Coba lihat sendiri keliling kita. Kemarau tahun ini ganas banget, pohon-pohon tua pada mati kering, kesambar petir, terus roboh kena angin ribut! Kami bawa alat ke sini itu niatnya bantu pemerintah bersihin <b>kayu-kayu mati yang ditumpuk itu</b>, biar nggak busuk atau malah memicu kebakaran hutan. Jadi ini murni bencana alam, Dek, bukan penebangan liar!\"";
+                }
+                CreateDialogueOption("Tanggapi dengan Bukti...", () => EvaluateConvergingDecisionTree());
+                break;
+        }
     }
 
     public void EvaluateConvergingDecisionTree()

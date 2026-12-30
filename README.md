@@ -114,6 +114,13 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.8.0 - Scene 5 Klimaks Konfrontasi Pak Hendra (Zona 4)
+- **Konfrontasi Otomatis & Penguncian Kamera (`NPCMandor` & `DialogueManager`)**:
+  - Penambahan pemicu pendekatan otomatis (`triggerConfrontationOnApproach` & `confrontationDistance`) pada `NPCMandor` (`CHR_NPC_Foreman_Hendra`).
+  - Kamera pemain otomatis mengunci dan menyorot wajah Pak Hendra secara halus menggunakan *unscaled time* selama dialog konfrontasi berlangsung.
+- **Dialog Pembuka 3 Baris (Semua Rute)**:
+  - Menambahkan rangkaian dialog pembuka antara Pak Hendra dan Rangga sebelum masuk ke pohon keputusan konvergen 4 rute menuju Ending A, B, atau C.
+
 ### Versi 1.7.7 - Dialog Radio Nadia Pasca-Inspeksi Dokumen Konsesi
 - **Arahan Menuju Konfrontasi Mandor (`RadioDialogueManager`, `ClueInspector`, `InteractableObject`)**:
   - Penambahan opsi `ClipboardDocument` pada `PostInspectionRadioEvent` dan fungsi `PlayClipboardDocumentRadio()`.
