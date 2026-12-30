@@ -45,6 +45,7 @@ public class JournalManager : MonoBehaviour
 
     [Header("STADI 2025 Investigation Boolean Variables")]
     public bool hasDocumentClue = false;
+    public bool hasPhysicalClue = false;
     public bool hasPermitFraud = false;
     public bool hasManMadeClue = false;
     public bool hasNaturalClue = false;
@@ -112,6 +113,7 @@ public class JournalManager : MonoBehaviour
                 hasPermitFraud = true;
                 break;
             case ClueEvidenceType.ManMadeEquipment:
+                hasPhysicalClue = true;
                 hasManMadeClue = true;
                 break;
             case ClueEvidenceType.NaturalEvidence:
@@ -140,7 +142,7 @@ public class JournalManager : MonoBehaviour
         }
 
         UpdateJournalDisplay();
-        Debug.Log($"[JournalManager] Bukti dicatat: {name} (DocumentClue={hasDocumentClue}, PermitFraud={hasPermitFraud}, ManMade={hasManMadeClue}, Natural={hasNaturalClue})");
+        Debug.Log($"[JournalManager] Bukti dicatat: {name} (DocumentClue={hasDocumentClue}, PhysicalClue={hasPhysicalClue}, PermitFraud={hasPermitFraud}, ManMade={hasManMadeClue}, Natural={hasNaturalClue})");
     }
 
     public void OpenJournal()
@@ -173,7 +175,7 @@ public class JournalManager : MonoBehaviour
         if (statusSummaryText != null)
         {
             string docStatus = (hasDocumentClue || hasPermitFraud) ? "<color=#4CAF50>[TERVERIFIKASI]</color> Cacat Izin Konsesi" : "<color=#F44336>[BELUM DITEMUKAN]</color> Bukti Dokumen Izin";
-            string trackStatus = hasManMadeClue ? "<color=#4CAF50>[TERVERIFIKASI]</color> Jejak Alat Berat / Gergaji" : "<color=#F44336>[BELUM DITEMUKAN]</color> Bukti Jejak Alat Berat";
+            string trackStatus = (hasPhysicalClue || hasManMadeClue) ? "<color=#4CAF50>[TERVERIFIKASI]</color> Jejak Alat Berat / Gergaji" : "<color=#F44336>[BELUM DITEMUKAN]</color> Bukti Jejak Alat Berat";
             string natStatus = hasNaturalClue ? "<color=#4CAF50>[TERVERIFIKASI]</color> Bukti Lapukan Alami" : "<color=#9E9E9E>[OPSIONAL]</color> Bukti Pelapukan Alami";
 
             statusSummaryText.text =

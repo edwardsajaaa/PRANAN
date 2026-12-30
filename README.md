@@ -114,6 +114,16 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.8.2 - Revisi Percabangan Dialog 4 Rute & 3 Epilog Ending Scene 5
+- **Percabangan Dialog Lengkap Berbasis Jurnal (`DialogueManager` & `JournalManager`)**:
+  - Menambahkan variabel `hasPhysicalClue` pada `JournalManager` (tersinkron dengan `hasManMadeClue` saat bukti fisik/alat berat diperiksa).
+  - Mengimplementasikan 4 rute konfrontasi penuh pasca-dialog pembuka Pak Hendra sesuai naskah:
+    - **Rute 1 (Bukti Lengkap)**: Dialog pembongkaran penuh (Rangga, Pak Hendra, Nadia via Radio) → **Ending A ("Keadilan Terungkap")**.
+    - **Rute 2 (Hanya Bukti Dokumen)**: Gugatan surat izin kedaluwarsa → **Ending B ("Sanksi Setengah Hati")**.
+    - **Rute 3 (Hanya Bukti Fisik)**: Pilihan tindakan pemain (*Player Agency*) **3A (Gertak Balik → Ending B)** atau **3B (Ragu-ragu / Mundur → Ending C)**.
+    - **Rute 4 (Tanpa Bukti)**: Tanya biasa & pengusiran → **Ending C ("Bencana Terabaikan")**.
+  - Menyelaraskan teks epilog ketiga ending serta ukuran font & tata letak panel dialog/ending pada resolusi `1920x1080`.
+
 ### Versi 1.8.1 - Perbaikan Bug Panel Dialog Konfrontasi Tidak Muncul
 - **Perbaikan Lifecycle `DialogueManager.Start()`**:
   - Menambahkan flag `isConfrontationActive` agar `Start()` pada `DialogueManager` yang dibuat secara dinamis tidak langsung menutup `dialoguePanel` satu frame setelah `StartConfrontation()` dipanggil.

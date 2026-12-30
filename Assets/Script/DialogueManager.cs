@@ -154,111 +154,227 @@ public class DialogueManager : MonoBehaviour
 
     private void ShowOpeningLine(int step)
     {
-        ClearOptions();
-
         switch (step)
         {
             case 0:
-                if (speakerNameText != null) speakerNameText.text = "Pak Hendra (Mandor Lapangan)";
-                if (dialogueBodyText != null)
-                {
-                    dialogueBodyText.text =
-                        "<i>(Nengok sambil masang muka kaget tapi sok ramah)</i> \"Eh, halo Dek! Siapa yang ngizinin masuk ke area kerja proyek? Adik ini dari tim pemantau lingkungan itu ya?\"";
-                }
-                CreateDialogueOption("Lanjutkan...", () => ShowOpeningLine(1));
+                ShowDialogueStep(
+                    "Pak Hendra (Mandor Lapangan)",
+                    "<i>(Nengok sambil masang muka kaget tapi sok ramah)</i> \"Eh, halo Dek! Siapa yang ngizinin masuk ke area kerja proyek? Adik ini dari tim pemantau lingkungan itu ya?\"",
+                    ("Lanjutkan...", () => ShowOpeningLine(1))
+                );
                 break;
 
             case 1:
-                if (speakerNameText != null) speakerNameText.text = "Rangga";
-                if (dialogueBodyText != null)
-                {
-                    dialogueBodyText.text =
-                        "\"Saya Rangga, Pak. Saya ditugasin ngecek langsung laporan ratusan hektare hutan lindung yang hilang di bukit ini.\"";
-                }
-                CreateDialogueOption("Lanjutkan...", () => ShowOpeningLine(2));
+                ShowDialogueStep(
+                    "Rangga",
+                    "\"Saya Rangga, Pak. Saya ditugasin ngecek langsung laporan ratusan hektare hutan lindung yang hilang di bukit ini.\"",
+                    ("Lanjutkan...", () => ShowOpeningLine(2))
+                );
                 break;
 
             case 2:
-                if (speakerNameText != null) speakerNameText.text = "Pak Hendra (Mandor Lapangan)";
-                if (dialogueBodyText != null)
-                {
-                    dialogueBodyText.text =
-                        "<i>(Ketawa kecil sambil geleng-geleng kepala, menunjuk ke arah tumpukan kayu gelondongan)</i> \"Aduh, Dek Rangga... Coba lihat sendiri keliling kita. Kemarau tahun ini ganas banget, pohon-pohon tua pada mati kering, kesambar petir, terus roboh kena angin ribut! Kami bawa alat ke sini itu niatnya bantu pemerintah bersihin <b>kayu-kayu mati yang ditumpuk itu</b>, biar nggak busuk atau malah memicu kebakaran hutan. Jadi ini murni bencana alam, Dek, bukan penebangan liar!\"";
-                }
-                CreateDialogueOption("Tanggapi dengan Bukti...", () => EvaluateConvergingDecisionTree());
+                EvaluateConvergingDecisionTree();
                 break;
         }
     }
 
     public void EvaluateConvergingDecisionTree()
     {
-        bool docFraud = JournalManager.Instance != null && (JournalManager.Instance.hasDocumentClue || JournalManager.Instance.hasPermitFraud);
-        bool manMade = JournalManager.Instance != null && JournalManager.Instance.hasManMadeClue;
+        bool hasDoc = JournalManager.Instance != null && (JournalManager.Instance.hasDocumentClue || JournalManager.Instance.hasPermitFraud);
+        bool hasPhys = JournalManager.Instance != null && (JournalManager.Instance.hasPhysicalClue || JournalManager.Instance.hasManMadeClue);
 
-        ClearOptions();
+        const string mandorOpeningFinale =
+            "<i>(Ketawa kecil sambil geleng-geleng kepala, menunjuk ke arah tumpukan kayu gelondongan)</i> \"Aduh, Dek Rangga... Coba lihat sendiri keliling kita. Kemarau tahun ini ganas banget, pohon-pohon tua pada mati kering, kesambar petir, terus roboh kena angin ribut! Kami bawa alat ke sini itu niatnya bantu pemerintah bersihin <b>kayu-kayu mati yang ditumpuk itu</b>, biar nggak busuk atau malah memicu kebakaran hutan. Jadi ini murni bencana alam, Dek, bukan penebangan liar!\"";
 
-        if (speakerNameText != null) speakerNameText.text = "Pak Hendra (Mandor Lapangan)";
-
-        if (docFraud && manMade)
+        if (hasDoc && hasPhys)
         {
-            if (dialogueBodyText != null)
-            {
-                dialogueBodyText.text =
-                    "\"Siapa kamu?! Berani-beraninya masuk ke area konsesi kami tanpa izin resmi! " +
-                    "Semua urusan di sini sudah ada yang mengatur, jangan ikut campur urusan orang lain!\"";
-            }
-
-            CreateDialogueOption(
-                "Tuduh dengan Bukti Mutlak: Kami punya dokumen konsesi palsu dan bukti jejak pemotongan alat berat ilegal!",
-                () => TriggerEnding(EndingType.EndingA_Good)
+            // RUTE 1: BUKTI LENGKAP
+            ShowDialogueStep(
+                "Pak Hendra (Mandor Lapangan)",
+                mandorOpeningFinale,
+                ("[Bongkar Semua Kebohongan: Tunjukkan Bukti Tunggul Gergaji, Log Ekskavator & Izin Kedaluwarsa]", PlayRoute1Sequence)
             );
         }
-        else if (docFraud && !manMade)
+        else if (hasDoc && !hasPhys)
         {
-            if (dialogueBodyText != null)
-            {
-                dialogueBodyText.text =
-                    "\"Mau apa kamu memeriksa lokasi ini? Perusahaan kami punya izin legal lengkap dari dinas terkait. " +
-                    "Kamu tidak punya wewenang menggeledah tanpa surat tugas!\"";
-            }
-
-            CreateDialogueOption(
-                "Gugat Cacat Administrasi: Stempel verifikasi izin kalian terbukti fiktif dan cacat hukum!",
-                () => TriggerEnding(EndingType.EndingB_Neutral)
+            // RUTE 2: HANYA BUKTI DOKUMEN
+            ShowDialogueStep(
+                "Pak Hendra (Mandor Lapangan)",
+                mandorOpeningFinale,
+                ("[Gugat Surat Izin: Tunjukkan Dokumen Konsesi yang Kedaluwarsa]", PlayRoute2Sequence)
             );
         }
-        else if (!docFraud && manMade)
+        else if (!hasDoc && hasPhys)
         {
-            if (dialogueBodyText != null)
-            {
-                dialogueBodyText.text =
-                    "\"Anak muda, hutan gambut ini berbahaya. Lebih baik kamu putar balik sekarang juga " +
-                    "sebelum kamu tersesat dan menuduh hal yang tidak-tidak!\"";
-            }
-
-            CreateDialogueOption(
-                "Gertak Pelaku: Saya melihat pola tebangan mesin dan jalur ekskavator di gambut lindung. Mengaku saja!",
-                () => TriggerEnding(EndingType.EndingB_Neutral)
-            );
-
-            CreateDialogueOption(
-                "Mundur / Ragu: Maaf... saya hanya pendaki yang tidak sengaja tersesat di sini...",
-                () => TriggerEnding(EndingType.EndingC_Bad)
+            // RUTE 3: HANYA BUKTI FISIK
+            ShowDialogueStep(
+                "Pak Hendra (Mandor Lapangan)",
+                mandorOpeningFinale,
+                ("[Tunjukkan Bukti Fisik: Tunggul Gergaji Mesin & Ekskavator Tengah Malam]", PlayRoute3IntroSequence)
             );
         }
         else
         {
-            if (dialogueBodyText != null)
-            {
-                dialogueBodyText.text =
-                    "\"Sedang apa kamu berkeliaran di sini tanpa tujuan? Jangan berani memfitnah tanpa selembar pun bukti! " +
-                    "Pergi dari sini sebelum saya panggil penjaga!\"";
-            }
-
-            CreateDialogueOption(
-                "Interogasi Kosong: Saya tahu kalian sedang melakukan pembalakan liar di hutan ini!",
-                () => TriggerEnding(EndingType.EndingC_Bad)
+            // RUTE 4: TANPA BUKTI
+            ShowDialogueStep(
+                "Pak Hendra (Mandor Lapangan)",
+                mandorOpeningFinale,
+                ("[Tanya Biasa: Memangnya Beneran Gara-gara Angin Kemarau, Pak?]", PlayRoute4Sequence)
             );
+        }
+    }
+
+    private void PlayRoute1Sequence()
+    {
+        PlayDialogueSequence(new (string speaker, string body)[]
+        {
+            (
+                "Rangga",
+                "\"Udahlah Pak Hendra, nggak usah nyalahin kemarau sama bencana alam! Pohon yang roboh kena angin atau petir itu seratnya patah berantakan, bukan kepotong rata 90 derajat pakai <b>gergaji mesin</b>! Saya udah foto semuanya mulai dari <b>tunggul kayu eboni</b> di lembah, catatan <b>ekskavator</b> Bapak yang kerja ngumpet-ngumpet jam dua subuh tanpa pelat nomor, sampai <b>surat izin</b> di meja tenda Bapak yang stempelnya udah mati dari tahun 2021 dan melanggar batas Hutan Lindung!\""
+            ),
+            (
+                "Pak Hendra (Mandor Lapangan)",
+                "<i>(Senyumnya langsung hilang, mukanya pucat dan mundur selangkah menyentuh pagar kayu tebing)</i> \"K-kamu... berani-beraninya bongkar tenda saya?! Dengar dulu, Dek, jangan gegabah! Kita bisa atur ini baik-baik. Saya di lapangan cuma jalanin perintah bos besar di pusat!\""
+            ),
+            (
+                "Rangga",
+                "\"Simpan aja alasan Bapak buat polisi kehutanan nanti. Nadia, kirim semua foto bukti dan titik koordinat ini ke penegak hukum sekarang!\""
+            ),
+            (
+                "Nadia (Via Radio)",
+                "\"Semua berkas udah terkirim! Tim patroli gabungan lagi meluncur ke lokasi kamu sekarang!\""
+            )
+        }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingA_Good));
+    }
+
+    private void PlayRoute2Sequence()
+    {
+        PlayDialogueSequence(new (string speaker, string body)[]
+        {
+            (
+                "Rangga",
+                "\"Alasan pembersihan lahan Bapak itu ilegal! Saya udah lihat <b>papan dokumen surat tugas</b> di meja tenda logistik Bapak. Stempel izinnya udah mati sejak 2021, dan koordinat petanya jelas-jelas nabrak batas Hutan Lindung Negara!\""
+            ),
+            (
+                "Pak Hendra (Mandor Lapangan)",
+                "<i>(Mendengus kesal, tapi masih bisa ngeles)</i> \"Ck, itu cuma urusan perpanjangan kertas yang telat diurus sama orang kantor pusat! Lagian kamu nggak punya bukti fisik di lapangan kalau kami yang nebang pohon-pohon hidup itu. Ya udah, kami matiin mesin hari ini sampai surat barunya turun. Puas?!\""
+            )
+        }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingB_Neutral));
+    }
+
+    private void PlayRoute3IntroSequence()
+    {
+        ShowDialogueStep(
+            "Rangga",
+            "\"Bencana alam darimana, Pak?! Saya nemu puluhan <b>tunggul kayu</b> yang dipotong rapi pakai <b>gergaji mesin</b>, ditambah ada <b>ekskavator</b> yang disembunyiin di balik terpal lengkap sama <b>buku jadwal kerja tengah malam</b>!\"",
+            ("Lanjutkan...", ShowRoute3PlayerAgencyChoice)
+        );
+    }
+
+    private void ShowRoute3PlayerAgencyChoice()
+    {
+        ShowDialogueStep(
+            "Pak Hendra (Mandor Lapangan)",
+            "<i>(Maju selangkah, nada suaranya menantang)</i> \"Terus kenapa kalau kami pakai gergaji mesin sama ekskavator?! Memangnya ngangkat <b>tumpukan kayu roboh segede gaban</b> itu harus pakai tangan kosong?! Kami ini kerja pegang surat izin konsesi resmi dari pemerintah, Dek! Memangnya kamu punya bukti kalau surat izin kami ilegal?!\"",
+            ("[Gertak Balik: Ancam Sebar Nomor Mesin Ekskavator & Pencemaran Solar ke Media]", PlayRoute3ASequence),
+            ("[Ragu-ragu / Mundur: Ngaku Belum Ngecek Surat Izin di Tenda]", PlayRoute3BSequence)
+        );
+    }
+
+    private void PlayRoute3ASequence()
+    {
+        PlayDialogueSequence(new (string speaker, string body)[]
+        {
+            (
+                "Rangga",
+                "\"Kalau emang izinnya resmi, nggak mungkin kerja ngumpet-ngumpet jam dua pagi sambil buang limbah solar dari <b>drum bocor</b> ke hulu sungai warga! Nomor rangka ekskavator Bapak udah difoto dan teman saya di pos pusat siap nyebarin ke media nasional sama kementerian. Mau distop sekarang atau kantor pusat Bapak diaudit hari ini juga?!\""
+            ),
+            (
+                "Pak Hendra (Mandor Lapangan)",
+                "<i>(Mulai panik dan keringat dingin)</i> \"Sialan... Oke, oke! Stop semua mesin! Kami tarik mundur pekerja sore ini juga!\""
+            )
+        }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingB_Neutral));
+    }
+
+    private void PlayRoute3BSequence()
+    {
+        PlayDialogueSequence(new (string speaker, string body)[]
+        {
+            (
+                "Rangga",
+                "\"S-saya emang belum ngecek surat izinnya sih, Pak... tapi tebangan pohon di bawah itu beneran mencurigakan...\""
+            ),
+            (
+                "Pak Hendra (Mandor Lapangan)",
+                "<i>(Ketawa ngakak meremehkan)</i> \"Hahaha! Masuk ke proyek orang modal curiga doang tapi buta aturan hukum! Udah sana pulang, sebelum saya panggil satpam buat nyeret kamu keluar dari bukit ini!\""
+            )
+        }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingC_Bad));
+    }
+
+    private void PlayRoute4Sequence()
+    {
+        PlayDialogueSequence(new (string speaker, string body)[]
+        {
+            (
+                "Rangga",
+                "\"Tapi... bukit yang gundul ini luas banget, Pak. Apa iya kemarau sama angin ribut bisa bikin pohon tumbang sebanyak ini?\""
+            ),
+            (
+                "Pak Hendra (Mandor Lapangan)",
+                "\"Ya iyalah, Dek! Makanya kalau belum pernah turun ke hutan jangan gampang kemakan isu. Udah ya, kalau nggak ada bukti apa-apa yang kamu cari, mending balik kanan sekarang. Jangan ganggu orang lagi kerja!\""
+            )
+        }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingC_Bad));
+    }
+
+    private void PlayDialogueSequence((string speaker, string body)[] lines, string finalButtonLabel, UnityEngine.Events.UnityAction onComplete)
+    {
+        if (lines == null || lines.Length == 0)
+        {
+            onComplete?.Invoke();
+            return;
+        }
+
+        ShowSequenceIndex(lines, 0, finalButtonLabel, onComplete);
+    }
+
+    private void ShowSequenceIndex((string speaker, string body)[] lines, int index, string finalButtonLabel, UnityEngine.Events.UnityAction onComplete)
+    {
+        bool isLast = index >= lines.Length - 1;
+        string btnText = isLast ? finalButtonLabel : "Lanjutkan...";
+        UnityEngine.Events.UnityAction nextAction = isLast
+            ? onComplete
+            : () => ShowSequenceIndex(lines, index + 1, finalButtonLabel, onComplete);
+
+        ShowDialogueStep(lines[index].speaker, lines[index].body, (btnText, nextAction));
+    }
+
+    private void ShowDialogueStep(string speaker, string body, params (string label, UnityEngine.Events.UnityAction action)[] choices)
+    {
+        ClearOptions();
+
+        if (speakerNameText != null)
+        {
+            speakerNameText.text = speaker;
+            string lower = speaker != null ? speaker.ToLowerInvariant() : string.Empty;
+            if (lower.Contains("nadia"))
+                speakerNameText.color = new Color(0.35f, 0.85f, 1f);
+            else if (lower.Contains("rangga"))
+                speakerNameText.color = new Color(0.98f, 0.92f, 0.65f);
+            else
+                speakerNameText.color = new Color(0.95f, 0.72f, 0.32f);
+        }
+
+        if (dialogueBodyText != null)
+        {
+            dialogueBodyText.text = body;
+        }
+
+        if (choices != null)
+        {
+            for (int i = 0; i < choices.Length; i++)
+            {
+                CreateDialogueOption(choices[i].label, choices[i].action);
+            }
         }
     }
 
@@ -269,7 +385,7 @@ public class DialogueManager : MonoBehaviour
         GameObject btnObj = new GameObject("OptionBtn");
         btnObj.transform.SetParent(optionsContainer, false);
         var bRect = btnObj.AddComponent<RectTransform>();
-        bRect.sizeDelta = new Vector2(850, 56);
+        bRect.sizeDelta = new Vector2(850, 64);
 
         var bImg = btnObj.AddComponent<Image>();
         bImg.color = new Color(0.18f, 0.22f, 0.28f, 0.95f);
@@ -292,7 +408,8 @@ public class DialogueManager : MonoBehaviour
 
         var tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.text = optionText;
-        tmp.fontSize = 22;
+        tmp.fontSize = 20;
+        tmp.enableWordWrapping = true;
         tmp.color = Color.white;
         tmp.alignment = TextAlignmentOptions.MidlineLeft;
 
@@ -324,57 +441,51 @@ public class DialogueManager : MonoBehaviour
             case EndingType.EndingA_Good:
                 if (endingBadgeText != null)
                 {
-                    endingBadgeText.text = "<color=#4CAF50>ENDING A: KEMENANGAN KEADILAN LINGKUNGAN (GOOD ENDING)</color>";
+                    endingBadgeText.text = "<color=#4CAF50>ENDING A — GOOD ENDING</color>";
                 }
                 if (endingTitleText != null)
                 {
-                    endingTitleText.text = "Operasi Pembalakan Liar Dihancurkan Total";
+                    endingTitleText.text = "\"Keadilan Terungkap\"";
                 }
                 if (endingSynopsisText != null)
                 {
                     endingSynopsisText.text =
-                        "Berkat perpaduan bukti mutlak dokumen konsesi fiktif dan jejak mekanis alat berat di lapangan, " +
-                        "aparat penegak hukum berhasil membongkar skandal hingga ke tingkat korporasi dalang utama.\n\n" +
-                        "Mandor dan seluruh pemodal ditangkap. Kawasan hutan lindung gambut diselamatkan sesuai rekomendasi " +
-                        "laporan Status Deforestasi Indonesia (STADI) 2025. Investigasi forensik Anda sukses sempurna!";
+                        "Polisi kehutanan dan aparat hukum menyegel lokasi, menyita ekskavator dan tumpukan kayu gelondongan, " +
+                        "menangkap Pak Hendra beserta jajaran direksi perusahaan, dan memulai program restorasi hutan Rano-Tawa.";
                 }
                 break;
 
             case EndingType.EndingB_Neutral:
                 if (endingBadgeText != null)
                 {
-                    endingBadgeText.text = "<color=#FFC107>ENDING B: SANKSI ADMINISTRATIF PARSIAL (NEUTRAL ENDING)</color>";
+                    endingBadgeText.text = "<color=#FFC107>ENDING B — NEUTRAL ENDING</color>";
                 }
                 if (endingTitleText != null)
                 {
-                    endingTitleText.text = "Pekerja Lapangan Ditangkap, Dalang Utama Lolos";
+                    endingTitleText.text = "\"Sanksi Setengah Hati\"";
                 }
                 if (endingSynopsisText != null)
                 {
                     endingSynopsisText.text =
-                        "Bukti yang Anda bawa berhasil menjerat mandor dan menyegel alat berat di lokasi.\n\n" +
-                        "Namun akibat ketiadaan mata rantai bukti yang utuh antara dokumen dan jejak fisik, " +
-                        "korporasi dalang utama berhasil mencuci tangan melalui celah hukum administratif. " +
-                        "Hutan terselamatkan sementara, namun keadilan belum tuntas sepenuhnya.";
+                        "Operasi dihentikan sementara dan perusahaan kena denda administrasi, namun dalang utama " +
+                        "lolos dari jerat pidana karena kurangnya bukti forensik fisik.";
                 }
                 break;
 
             case EndingType.EndingC_Bad:
                 if (endingBadgeText != null)
                 {
-                    endingBadgeText.text = "<color=#F44336>ENDING C: KEGAGALAN INVESTIGASI (BAD ENDING)</color>";
+                    endingBadgeText.text = "<color=#F44336>ENDING C — BAD ENDING</color>";
                 }
                 if (endingTitleText != null)
                 {
-                    endingTitleText.text = "Tuduhan Ditolak, Kasus Ditutup Tanpa Hasil";
+                    endingTitleText.text = "\"Bencana Terabaikan\"";
                 }
                 if (endingSynopsisText != null)
                 {
                     endingSynopsisText.text =
-                        "Penyelidikan tidak didukung oleh bukti forensik yang memadai. " +
-                        "Mandor menertawakan tuduhan Anda dan mengusir penyelidik dari lokasi.\n\n" +
-                        "Tanpa bukti fisik yang terverifikasi, laporan investigasi dinyatakan gugur oleh pengadilan. " +
-                        "Aktivitas perambahan hutan terus berlanjut tanpa hambatan...";
+                        "Investigasi ditutup, penebangan berlanjut menghabiskan hutan, memicu kebakaran hebat di musim kemarau " +
+                        "serta banjir bandang dan longsor saat musim hujan tiba (mengangkat fakta nyata bencana ekologis dari laporan STADI 2025).";
                 }
                 break;
         }
@@ -418,8 +529,8 @@ public class DialogueManager : MonoBehaviour
         dialoguePanel = new GameObject("DialoguePanel");
         dialoguePanel.transform.SetParent(canvasObj.transform, false);
         var pRect = dialoguePanel.AddComponent<RectTransform>();
-        pRect.anchorMin = new Vector2(0.05f, 0.05f);
-        pRect.anchorMax = new Vector2(0.95f, 0.42f);
+        pRect.anchorMin = new Vector2(0.05f, 0.04f);
+        pRect.anchorMax = new Vector2(0.95f, 0.46f);
         pRect.offsetMin = Vector2.zero;
         pRect.offsetMax = Vector2.zero;
 
@@ -429,8 +540,8 @@ public class DialogueManager : MonoBehaviour
         GameObject speakerObj = new GameObject("SpeakerName");
         speakerObj.transform.SetParent(dialoguePanel.transform, false);
         var sRect = speakerObj.AddComponent<RectTransform>();
-        sRect.anchorMin = new Vector2(0.03f, 0.82f);
-        sRect.anchorMax = new Vector2(0.5f, 0.96f);
+        sRect.anchorMin = new Vector2(0.03f, 0.84f);
+        sRect.anchorMax = new Vector2(0.75f, 0.96f);
         sRect.offsetMin = Vector2.zero;
         sRect.offsetMax = Vector2.zero;
         speakerNameText = speakerObj.AddComponent<TextMeshProUGUI>();
@@ -442,19 +553,20 @@ public class DialogueManager : MonoBehaviour
         GameObject bodyObj = new GameObject("DialogueBody");
         bodyObj.transform.SetParent(dialoguePanel.transform, false);
         var bRect = bodyObj.AddComponent<RectTransform>();
-        bRect.anchorMin = new Vector2(0.03f, 0.52f);
-        bRect.anchorMax = new Vector2(0.97f, 0.80f);
+        bRect.anchorMin = new Vector2(0.03f, 0.44f);
+        bRect.anchorMax = new Vector2(0.97f, 0.82f);
         bRect.offsetMin = Vector2.zero;
         bRect.offsetMax = Vector2.zero;
         dialogueBodyText = bodyObj.AddComponent<TextMeshProUGUI>();
-        dialogueBodyText.fontSize = 24;
+        dialogueBodyText.fontSize = 22;
+        dialogueBodyText.enableWordWrapping = true;
         dialogueBodyText.color = Color.white;
 
         GameObject optObj = new GameObject("OptionsContainer");
         optObj.transform.SetParent(dialoguePanel.transform, false);
         var oRect = optObj.AddComponent<RectTransform>();
-        oRect.anchorMin = new Vector2(0.03f, 0.05f);
-        oRect.anchorMax = new Vector2(0.97f, 0.48f);
+        oRect.anchorMin = new Vector2(0.03f, 0.04f);
+        oRect.anchorMax = new Vector2(0.97f, 0.41f);
         oRect.offsetMin = Vector2.zero;
         oRect.offsetMax = Vector2.zero;
 
@@ -485,7 +597,7 @@ public class DialogueManager : MonoBehaviour
         badgeRect.offsetMin = Vector2.zero;
         badgeRect.offsetMax = Vector2.zero;
         endingBadgeText = badgeObj.AddComponent<TextMeshProUGUI>();
-        endingBadgeText.fontSize = 18;
+        endingBadgeText.fontSize = 26;
         endingBadgeText.fontStyle = FontStyles.Bold;
         endingBadgeText.alignment = TextAlignmentOptions.Center;
 
@@ -497,7 +609,7 @@ public class DialogueManager : MonoBehaviour
         titleRect.offsetMin = Vector2.zero;
         titleRect.offsetMax = Vector2.zero;
         endingTitleText = titleObj.AddComponent<TextMeshProUGUI>();
-        endingTitleText.fontSize = 22;
+        endingTitleText.fontSize = 36;
         endingTitleText.fontStyle = FontStyles.Bold;
         endingTitleText.alignment = TextAlignmentOptions.Center;
         endingTitleText.color = Color.white;
@@ -510,7 +622,8 @@ public class DialogueManager : MonoBehaviour
         synRect.offsetMin = Vector2.zero;
         synRect.offsetMax = Vector2.zero;
         endingSynopsisText = synObj.AddComponent<TextMeshProUGUI>();
-        endingSynopsisText.fontSize = 16;
+        endingSynopsisText.fontSize = 24;
+        endingSynopsisText.enableWordWrapping = true;
         endingSynopsisText.alignment = TextAlignmentOptions.Center;
         endingSynopsisText.color = new Color(0.9f, 0.9f, 0.9f);
 
@@ -535,7 +648,7 @@ public class DialogueManager : MonoBehaviour
         rtRect.offsetMax = Vector2.zero;
         var rtTmp = rTextObj.AddComponent<TextMeshProUGUI>();
         rtTmp.text = "Ulangi Investigasi";
-        rtTmp.fontSize = 16;
+        rtTmp.fontSize = 22;
         rtTmp.alignment = TextAlignmentOptions.Center;
         rtTmp.color = Color.white;
 
@@ -560,7 +673,7 @@ public class DialogueManager : MonoBehaviour
         mtRect.offsetMax = Vector2.zero;
         var mtTmp = mTextObj.AddComponent<TextMeshProUGUI>();
         mtTmp.text = "Menu Utama";
-        mtTmp.fontSize = 16;
+        mtTmp.fontSize = 22;
         mtTmp.alignment = TextAlignmentOptions.Center;
         mtTmp.color = Color.white;
     }
