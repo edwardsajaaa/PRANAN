@@ -316,17 +316,17 @@ public class InteractableObject : MonoBehaviour
     {
         if (!CanInteract) return;
 
+        if (trigger3DInspection && ClueInspector.Instance != null)
+        {
+            ClueInspector.Instance.StartInspection(this);
+        }
+
         if (!string.IsNullOrEmpty(examinationMonologue) && playMonologueOnInteract && !triggerMonologueAfterRotate)
         {
             if (RadioDialogueManager.Instance != null)
             {
                 RadioDialogueManager.Instance.ShowMonologue(examinationMonologue, monologueDuration);
             }
-        }
-
-        if (trigger3DInspection && ClueInspector.Instance != null)
-        {
-            ClueInspector.Instance.StartInspection(this);
         }
     }
 

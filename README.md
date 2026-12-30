@@ -114,6 +114,11 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.8.4 - Manajemen Prioritas Dialog Anti-Tabrakan
+- **Proteksi Tumpang Tindih Subtitle (`RadioDialogueManager`, `DialogueManager`, `ClueInspector`, `InteractableObject`)**:
+  - `RadioDialogueManager` kini otomatis menghentikan seluruh subtitle dan antrean coroutine radio (`DismissDialogueImmediate`) saat game memasuki status `Dialogue` (konfrontasi Pak Hendra), `Ending`, `Journal`, atau `Menu`, serta memblokir pemicuan subtitle baru selama status tersebut aktif.
+  - Memasuki Mode Clue Inspector kini otomatis membersihkan subtitle latar lama (seperti monolog zona kabut) terlebih dahulu sebelum menampilkan monolog khusus clue yang sedang diperiksa.
+
 ### Versi 1.8.3 - Penyeragaman Gaya UI Dialog Konfrontasi Minimalis (Ala Subtitle Radio)
 - **Desain Minimalis Seragam (`DialogueManager` & `RadioDialogueManager`)**:
   - Menghilangkan kotak panel abu-abu solid pada `DialoguePanel` dan menggantinya dengan gradasi bawah transparan lembut agar tampilan dialog konfrontasi Pak Hendra seragam dengan gaya minimalis subtitle radio/monolog (*FragmentMono* putih bersih + bayangan tipis).

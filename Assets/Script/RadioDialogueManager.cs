@@ -117,10 +117,23 @@ public class RadioDialogueManager : MonoBehaviour
 
     private void HandleStateChanged(GameState newState)
     {
+        if (newState == GameState.Dialogue || newState == GameState.Ending || newState == GameState.Journal || newState == GameState.Menu)
+        {
+            DismissDialogueImmediate();
+            return;
+        }
+
         if (autoPlayScene1OnExploration && newState == GameState.Exploration && !hasPlayedScene1 && !PrologueController.IsPrologueRunning)
         {
             TryTriggerScene1();
         }
+    }
+
+    private bool IsBlockedByHigherPriorityUI()
+    {
+        if (GameStateManager.Instance == null) return false;
+        GameState s = GameStateManager.Instance.CurrentState;
+        return s == GameState.Dialogue || s == GameState.Ending || s == GameState.Journal || s == GameState.Menu;
     }
 
     public void TryTriggerScene1()
@@ -383,15 +396,12 @@ public class RadioDialogueManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Menghentikan dan langsung menghilangkan teks dialog/monolog yang sedang aktif di layar.
+    /// Menghentikan dan langsung menghilangkan teks dialog/monolog serta antrean radio yang sedang aktif di layar.
     /// </summary>
     public void DismissDialogueImmediate()
     {
-        if (activeDialogueRoutine != null)
-        {
-            StopCoroutine(activeDialogueRoutine);
-            activeDialogueRoutine = null;
-        }
+        StopAllCoroutines();
+        activeDialogueRoutine = null;
 
         if (subtitleCanvasGroup != null)
         {
@@ -406,6 +416,8 @@ public class RadioDialogueManager : MonoBehaviour
 
     public void StartDialogueSequence(List<RadioDialogueLine> lines)
     {
+        if (IsBlockedByHigherPriorityUI()) return;
+
         if (subtitleCanvasGroup == null || speakerText == null || bodyText == null)
         {
             Debug.LogWarning("[RadioDialogueManager] UI References belum di-assign lengkap di Inspector! Pastikan Subtitle Canvas Group, Speaker Text, dan Body Text sudah ditarik.");
@@ -415,6 +427,7 @@ public class RadioDialogueManager : MonoBehaviour
         if (activeDialogueRoutine != null)
         {
             StopCoroutine(activeDialogueRoutine);
+            activeDialogueRoutine = null;
         }
 
         activeDialogueRoutine = StartCoroutine(DialogueSequenceRoutine(lines));

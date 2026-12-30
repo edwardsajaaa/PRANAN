@@ -80,6 +80,11 @@ public class DialogueManager : MonoBehaviour
 
     public void StartConfrontation(NPCMandor mandor)
     {
+        if (RadioDialogueManager.Instance != null)
+        {
+            RadioDialogueManager.Instance.DismissDialogueImmediate();
+        }
+
         isConfrontationActive = true;
         EnsureDialogueUI();
 
@@ -473,6 +478,11 @@ public class DialogueManager : MonoBehaviour
 
     public void TriggerEnding(EndingType ending)
     {
+        if (RadioDialogueManager.Instance != null)
+        {
+            RadioDialogueManager.Instance.DismissDialogueImmediate();
+        }
+
         isConfrontationActive = false;
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
         if (endingPanel != null) endingPanel.SetActive(true);

@@ -144,6 +144,12 @@ public class ClueInspector : MonoBehaviour
             GameStateManager.Instance.SetState(GameState.Inspection);
         }
 
+        // Bersihkan subtitle radio/monolog lama agar tidak bertumpuk di layar saat mulai memeriksa clue
+        if (RadioDialogueManager.Instance != null)
+        {
+            RadioDialogueManager.Instance.DismissDialogueImmediate();
+        }
+
         // Tangkap latar belakang alami game sebelum lampu studio dinyalakan agar tidak silau/terlalu terang
         CaptureBlurredBackground();
 
