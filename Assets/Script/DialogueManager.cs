@@ -51,6 +51,7 @@ public class DialogueManager : MonoBehaviour
 
     private List<GameObject> activeOptionButtons = new List<GameObject>();
     private Coroutine cameraFocusRoutine;
+    private bool isConfrontationActive = false;
 
     private void Awake()
     {
@@ -65,12 +66,16 @@ public class DialogueManager : MonoBehaviour
     private void Start()
     {
         EnsureDialogueUI();
-        if (dialoguePanel != null) dialoguePanel.SetActive(false);
-        if (endingPanel != null) endingPanel.SetActive(false);
+        if (!isConfrontationActive && dialoguePanel != null) dialoguePanel.SetActive(false);
+        if (endingPanel != null && (GameStateManager.Instance == null || GameStateManager.Instance.CurrentState != GameState.Ending))
+        {
+            endingPanel.SetActive(false);
+        }
     }
 
     public void StartConfrontation(NPCMandor mandor)
     {
+        isConfrontationActive = true;
         EnsureDialogueUI();
 
         if (GameStateManager.Instance != null)
@@ -264,7 +269,7 @@ public class DialogueManager : MonoBehaviour
         GameObject btnObj = new GameObject("OptionBtn");
         btnObj.transform.SetParent(optionsContainer, false);
         var bRect = btnObj.AddComponent<RectTransform>();
-        bRect.sizeDelta = new Vector2(850, 48);
+        bRect.sizeDelta = new Vector2(850, 56);
 
         var bImg = btnObj.AddComponent<Image>();
         bImg.color = new Color(0.18f, 0.22f, 0.28f, 0.95f);
@@ -287,7 +292,7 @@ public class DialogueManager : MonoBehaviour
 
         var tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.text = optionText;
-        tmp.fontSize = 15;
+        tmp.fontSize = 22;
         tmp.color = Color.white;
         tmp.alignment = TextAlignmentOptions.MidlineLeft;
 
@@ -305,6 +310,7 @@ public class DialogueManager : MonoBehaviour
 
     public void TriggerEnding(EndingType ending)
     {
+        isConfrontationActive = false;
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
         if (endingPanel != null) endingPanel.SetActive(true);
 
@@ -402,7 +408,10 @@ public class DialogueManager : MonoBehaviour
         Canvas canvas = canvasObj.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 95;
-        canvasObj.AddComponent<CanvasScaler>();
+        CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
         canvasObj.AddComponent<GraphicRaycaster>();
         dialogueCanvas = canvasObj;
 
@@ -426,7 +435,7 @@ public class DialogueManager : MonoBehaviour
         sRect.offsetMax = Vector2.zero;
         speakerNameText = speakerObj.AddComponent<TextMeshProUGUI>();
         speakerNameText.text = "Pak Hendra (Mandor Lapangan)";
-        speakerNameText.fontSize = 18;
+        speakerNameText.fontSize = 28;
         speakerNameText.fontStyle = FontStyles.Bold;
         speakerNameText.color = new Color(0.95f, 0.75f, 0.35f);
 
@@ -438,7 +447,7 @@ public class DialogueManager : MonoBehaviour
         bRect.offsetMin = Vector2.zero;
         bRect.offsetMax = Vector2.zero;
         dialogueBodyText = bodyObj.AddComponent<TextMeshProUGUI>();
-        dialogueBodyText.fontSize = 15;
+        dialogueBodyText.fontSize = 24;
         dialogueBodyText.color = Color.white;
 
         GameObject optObj = new GameObject("OptionsContainer");

@@ -114,6 +114,11 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.8.1 - Perbaikan Bug Panel Dialog Konfrontasi Tidak Muncul
+- **Perbaikan Lifecycle `DialogueManager.Start()`**:
+  - Menambahkan flag `isConfrontationActive` agar `Start()` pada `DialogueManager` yang dibuat secara dinamis tidak langsung menutup `dialoguePanel` satu frame setelah `StartConfrontation()` dipanggil.
+  - Menyesuaikan `CanvasScaler` pada `DialogueCanvas` ke mode `ScaleWithScreenSize` (`1920x1080`) agar kotak dialog dan tombol opsi tampil proporsional.
+
 ### Versi 1.8.0 - Scene 5 Klimaks Konfrontasi Pak Hendra (Zona 4)
 - **Konfrontasi Otomatis & Penguncian Kamera (`NPCMandor` & `DialogueManager`)**:
   - Penambahan pemicu pendekatan otomatis (`triggerConfrontationOnApproach` & `confrontationDistance`) pada `NPCMandor` (`CHR_NPC_Foreman_Hendra`).
