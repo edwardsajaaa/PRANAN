@@ -44,6 +44,8 @@ public class RadioDialogueManager : MonoBehaviour
     [SerializeField] private bool useMinimalistStyle = true;
     [SerializeField] private TMP_FontAsset customFont;
     [SerializeField] private TMP_FontAsset monologueFont;
+    public TMP_FontAsset CustomFont => customFont;
+    public TMP_FontAsset MonologueFont => monologueFont;
     [SerializeField] private Color nadiaColor = new Color(0.35f, 0.85f, 1f, 1f);
     [SerializeField] private Color ranggaColor = new Color(1f, 0.85f, 0.35f, 1f);
     [SerializeField] private Color monologueColor = new Color(0.85f, 0.90f, 0.95f, 0.95f);

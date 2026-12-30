@@ -49,9 +49,14 @@ public class DialogueManager : MonoBehaviour
     public Button restartButton;
     public Button mainMenuButton;
 
+    [Header("Typography & Minimalist Style")]
+    [Tooltip("Jika kosong, otomatis mengambil font FragmentMono dari RadioDialogueManager")]
+    public TMP_FontAsset customFont;
+
     private List<GameObject> activeOptionButtons = new List<GameObject>();
     private Coroutine cameraFocusRoutine;
     private bool isConfrontationActive = false;
+    private static Sprite cachedBottomGradientSprite;
 
     private void Awake()
     {
@@ -354,14 +359,9 @@ public class DialogueManager : MonoBehaviour
 
         if (speakerNameText != null)
         {
-            speakerNameText.text = speaker;
-            string lower = speaker != null ? speaker.ToLowerInvariant() : string.Empty;
-            if (lower.Contains("nadia"))
-                speakerNameText.color = new Color(0.35f, 0.85f, 1f);
-            else if (lower.Contains("rangga"))
-                speakerNameText.color = new Color(0.98f, 0.92f, 0.65f);
-            else
-                speakerNameText.color = new Color(0.95f, 0.72f, 0.32f);
+            string formattedSpeaker = string.IsNullOrEmpty(speaker) ? string.Empty : (speaker.EndsWith(":") ? speaker : speaker + ":");
+            speakerNameText.text = formattedSpeaker;
+            speakerNameText.color = Color.white;
         }
 
         if (dialogueBodyText != null)
@@ -382,38 +382,84 @@ public class DialogueManager : MonoBehaviour
     {
         if (optionsContainer == null) return;
 
+        TMP_FontAsset uiFont = ResolveFont();
+
         GameObject btnObj = new GameObject("OptionBtn");
         btnObj.transform.SetParent(optionsContainer, false);
         var bRect = btnObj.AddComponent<RectTransform>();
-        bRect.sizeDelta = new Vector2(850, 64);
+        bRect.sizeDelta = new Vector2(1200, 44);
 
         var bImg = btnObj.AddComponent<Image>();
-        bImg.color = new Color(0.18f, 0.22f, 0.28f, 0.95f);
+        bImg.color = new Color(0f, 0f, 0f, 0.18f);
 
         var btn = btnObj.AddComponent<Button>();
         btn.onClick.AddListener(onClickAction);
 
         var colors = btn.colors;
-        colors.highlightedColor = new Color(0.28f, 0.38f, 0.48f, 1f);
-        colors.pressedColor = new Color(0.12f, 0.16f, 0.2f, 1f);
+        colors.normalColor = new Color(0f, 0f, 0f, 0.18f);
+        colors.highlightedColor = new Color(1f, 1f, 1f, 0.16f);
+        colors.pressedColor = new Color(1f, 1f, 1f, 0.25f);
+        colors.selectedColor = new Color(1f, 1f, 1f, 0.14f);
         btn.colors = colors;
 
         GameObject textObj = new GameObject("Text");
         textObj.transform.SetParent(btnObj.transform, false);
         var tRect = textObj.AddComponent<RectTransform>();
-        tRect.anchorMin = new Vector2(0.02f, 0f);
-        tRect.anchorMax = new Vector2(0.98f, 1f);
+        tRect.anchorMin = new Vector2(0.015f, 0f);
+        tRect.anchorMax = new Vector2(0.985f, 1f);
         tRect.offsetMin = Vector2.zero;
         tRect.offsetMax = Vector2.zero;
 
         var tmp = textObj.AddComponent<TextMeshProUGUI>();
-        tmp.text = optionText;
-        tmp.fontSize = 20;
+        if (uiFont != null) tmp.font = uiFont;
+        tmp.text = $"> {optionText}";
+        tmp.fontSize = 22;
         tmp.enableWordWrapping = true;
-        tmp.color = Color.white;
+        tmp.color = new Color(0.95f, 0.95f, 0.95f, 0.95f);
         tmp.alignment = TextAlignmentOptions.MidlineLeft;
+        AddSubtleShadow(textObj);
 
         activeOptionButtons.Add(btnObj);
+    }
+
+    private TMP_FontAsset ResolveFont()
+    {
+        if (customFont != null) return customFont;
+        if (RadioDialogueManager.Instance != null && RadioDialogueManager.Instance.CustomFont != null)
+        {
+            return RadioDialogueManager.Instance.CustomFont;
+        }
+        return null;
+    }
+
+    private void AddSubtleShadow(GameObject target)
+    {
+        if (target == null) return;
+        var shadow = target.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+    }
+
+    private static Sprite GetBottomGradientSprite()
+    {
+        if (cachedBottomGradientSprite != null) return cachedBottomGradientSprite;
+
+        const int height = 64;
+        Texture2D tex = new Texture2D(1, height, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+
+        for (int y = 0; y < height; y++)
+        {
+            float t = (float)y / (height - 1);
+            // Lembut gelap di bawah, memudar bening penuh ke atas
+            float alpha = Mathf.Pow(1f - t, 1.6f) * 0.68f;
+            tex.SetPixel(0, y, new Color(0.02f, 0.03f, 0.04f, alpha));
+        }
+
+        tex.Apply();
+        cachedBottomGradientSprite = Sprite.Create(tex, new Rect(0, 0, 1, height), new Vector2(0.5f, 0.5f), 100f);
+        return cachedBottomGradientSprite;
     }
 
     private void ClearOptions()
@@ -526,47 +572,57 @@ public class DialogueManager : MonoBehaviour
         canvasObj.AddComponent<GraphicRaycaster>();
         dialogueCanvas = canvasObj;
 
+        TMP_FontAsset uiFont = ResolveFont();
+
         dialoguePanel = new GameObject("DialoguePanel");
         dialoguePanel.transform.SetParent(canvasObj.transform, false);
         var pRect = dialoguePanel.AddComponent<RectTransform>();
-        pRect.anchorMin = new Vector2(0.05f, 0.04f);
-        pRect.anchorMax = new Vector2(0.95f, 0.46f);
+        pRect.anchorMin = new Vector2(0f, 0f);
+        pRect.anchorMax = new Vector2(1f, 0.44f);
         pRect.offsetMin = Vector2.zero;
         pRect.offsetMax = Vector2.zero;
 
         var pImg = dialoguePanel.AddComponent<Image>();
-        pImg.color = new Color(0.08f, 0.1f, 0.12f, 0.95f);
+        pImg.sprite = GetBottomGradientSprite();
+        pImg.color = Color.white;
+        pImg.raycastTarget = false;
 
         GameObject speakerObj = new GameObject("SpeakerName");
         speakerObj.transform.SetParent(dialoguePanel.transform, false);
         var sRect = speakerObj.AddComponent<RectTransform>();
-        sRect.anchorMin = new Vector2(0.03f, 0.84f);
-        sRect.anchorMax = new Vector2(0.75f, 0.96f);
+        sRect.anchorMin = new Vector2(0.08f, 0.74f);
+        sRect.anchorMax = new Vector2(0.90f, 0.87f);
         sRect.offsetMin = Vector2.zero;
         sRect.offsetMax = Vector2.zero;
         speakerNameText = speakerObj.AddComponent<TextMeshProUGUI>();
-        speakerNameText.text = "Pak Hendra (Mandor Lapangan)";
-        speakerNameText.fontSize = 28;
-        speakerNameText.fontStyle = FontStyles.Bold;
-        speakerNameText.color = new Color(0.95f, 0.75f, 0.35f);
+        if (uiFont != null) speakerNameText.font = uiFont;
+        speakerNameText.text = "Pak Hendra (Mandor Lapangan):";
+        speakerNameText.fontSize = 27;
+        speakerNameText.fontStyle = FontStyles.Normal;
+        speakerNameText.color = Color.white;
+        speakerNameText.alignment = TextAlignmentOptions.BottomLeft;
+        AddSubtleShadow(speakerObj);
 
         GameObject bodyObj = new GameObject("DialogueBody");
         bodyObj.transform.SetParent(dialoguePanel.transform, false);
         var bRect = bodyObj.AddComponent<RectTransform>();
-        bRect.anchorMin = new Vector2(0.03f, 0.44f);
-        bRect.anchorMax = new Vector2(0.97f, 0.82f);
+        bRect.anchorMin = new Vector2(0.08f, 0.34f);
+        bRect.anchorMax = new Vector2(0.90f, 0.71f);
         bRect.offsetMin = Vector2.zero;
         bRect.offsetMax = Vector2.zero;
         dialogueBodyText = bodyObj.AddComponent<TextMeshProUGUI>();
-        dialogueBodyText.fontSize = 22;
+        if (uiFont != null) dialogueBodyText.font = uiFont;
+        dialogueBodyText.fontSize = 25;
         dialogueBodyText.enableWordWrapping = true;
         dialogueBodyText.color = Color.white;
+        dialogueBodyText.alignment = TextAlignmentOptions.TopLeft;
+        AddSubtleShadow(bodyObj);
 
         GameObject optObj = new GameObject("OptionsContainer");
         optObj.transform.SetParent(dialoguePanel.transform, false);
         var oRect = optObj.AddComponent<RectTransform>();
-        oRect.anchorMin = new Vector2(0.03f, 0.04f);
-        oRect.anchorMax = new Vector2(0.97f, 0.41f);
+        oRect.anchorMin = new Vector2(0.08f, 0.06f);
+        oRect.anchorMax = new Vector2(0.90f, 0.31f);
         oRect.offsetMin = Vector2.zero;
         oRect.offsetMax = Vector2.zero;
 
@@ -597,6 +653,7 @@ public class DialogueManager : MonoBehaviour
         badgeRect.offsetMin = Vector2.zero;
         badgeRect.offsetMax = Vector2.zero;
         endingBadgeText = badgeObj.AddComponent<TextMeshProUGUI>();
+        if (uiFont != null) endingBadgeText.font = uiFont;
         endingBadgeText.fontSize = 26;
         endingBadgeText.fontStyle = FontStyles.Bold;
         endingBadgeText.alignment = TextAlignmentOptions.Center;
@@ -609,6 +666,7 @@ public class DialogueManager : MonoBehaviour
         titleRect.offsetMin = Vector2.zero;
         titleRect.offsetMax = Vector2.zero;
         endingTitleText = titleObj.AddComponent<TextMeshProUGUI>();
+        if (uiFont != null) endingTitleText.font = uiFont;
         endingTitleText.fontSize = 36;
         endingTitleText.fontStyle = FontStyles.Bold;
         endingTitleText.alignment = TextAlignmentOptions.Center;
@@ -622,6 +680,7 @@ public class DialogueManager : MonoBehaviour
         synRect.offsetMin = Vector2.zero;
         synRect.offsetMax = Vector2.zero;
         endingSynopsisText = synObj.AddComponent<TextMeshProUGUI>();
+        if (uiFont != null) endingSynopsisText.font = uiFont;
         endingSynopsisText.fontSize = 24;
         endingSynopsisText.enableWordWrapping = true;
         endingSynopsisText.alignment = TextAlignmentOptions.Center;
@@ -647,6 +706,7 @@ public class DialogueManager : MonoBehaviour
         rtRect.offsetMin = Vector2.zero;
         rtRect.offsetMax = Vector2.zero;
         var rtTmp = rTextObj.AddComponent<TextMeshProUGUI>();
+        if (uiFont != null) rtTmp.font = uiFont;
         rtTmp.text = "Ulangi Investigasi";
         rtTmp.fontSize = 22;
         rtTmp.alignment = TextAlignmentOptions.Center;
@@ -672,6 +732,7 @@ public class DialogueManager : MonoBehaviour
         mtRect.offsetMin = Vector2.zero;
         mtRect.offsetMax = Vector2.zero;
         var mtTmp = mTextObj.AddComponent<TextMeshProUGUI>();
+        if (uiFont != null) mtTmp.font = uiFont;
         mtTmp.text = "Menu Utama";
         mtTmp.fontSize = 22;
         mtTmp.alignment = TextAlignmentOptions.Center;

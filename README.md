@@ -114,6 +114,11 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.8.3 - Penyeragaman Gaya UI Dialog Konfrontasi Minimalis (Ala Subtitle Radio)
+- **Desain Minimalis Seragam (`DialogueManager` & `RadioDialogueManager`)**:
+  - Menghilangkan kotak panel abu-abu solid pada `DialoguePanel` dan menggantinya dengan gradasi bawah transparan lembut agar tampilan dialog konfrontasi Pak Hendra seragam dengan gaya minimalis subtitle radio/monolog (*FragmentMono* putih bersih + bayangan tipis).
+  - Tombol opsi dialog diperbarui menjadi baris pilihan minimalis bertanda `> ` dengan efek sorot lembut dan font `FragmentMono` yang diambil otomatis dari `RadioDialogueManager`.
+
 ### Versi 1.8.2 - Revisi Percabangan Dialog 4 Rute & 3 Epilog Ending Scene 5
 - **Percabangan Dialog Lengkap Berbasis Jurnal (`DialogueManager` & `JournalManager`)**:
   - Menambahkan variabel `hasPhysicalClue` pada `JournalManager` (tersinkron dengan `hasManMadeClue` saat bukti fisik/alat berat diperiksa).
