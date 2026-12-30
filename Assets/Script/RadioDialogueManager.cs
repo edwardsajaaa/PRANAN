@@ -56,12 +56,22 @@ public class RadioDialogueManager : MonoBehaviour
     [SerializeField] private bool autoPlayScene1OnExploration = false;
     [SerializeField] private float scene1StartDelay = 1.5f;
 
+    private class QueuedDialogueRequest
+    {
+        public List<RadioDialogueLine> lines;
+        public bool playIntroStatic;
+    }
+
     private Coroutine activeDialogueRoutine;
+    private Coroutine activeFadeRoutine;
+    private readonly Queue<QueuedDialogueRequest> dialogueQueue = new Queue<QueuedDialogueRequest>();
     private bool hasPlayedScene1 = false;
     private bool hasPlayedClue02Radio = false;
     private bool hasPlayedFogZoneDialogue = false;
     private bool hasPlayedLogbookRadio = false;
     private bool hasPlayedClipboardRadio = false;
+
+    public bool IsDialoguePlaying => activeDialogueRoutine != null;
 
     private void Awake()
     {
@@ -131,6 +141,7 @@ public class RadioDialogueManager : MonoBehaviour
 
     private bool IsBlockedByHigherPriorityUI()
     {
+        if (PrologueController.IsPrologueRunning) return true;
         if (GameStateManager.Instance == null) return false;
         GameState s = GameStateManager.Instance.CurrentState;
         return s == GameState.Dialogue || s == GameState.Ending || s == GameState.Journal || s == GameState.Menu;
@@ -138,6 +149,7 @@ public class RadioDialogueManager : MonoBehaviour
 
     public void TryTriggerScene1()
     {
+        if (IsBlockedByHigherPriorityUI()) return;
         if (!hasPlayedScene1)
         {
             hasPlayedScene1 = true;
@@ -149,11 +161,13 @@ public class RadioDialogueManager : MonoBehaviour
     private IEnumerator DelayedScene1Start(float delay)
     {
         yield return new WaitForSecondsRealtime(delay);
+        if (IsBlockedByHigherPriorityUI()) yield break;
         PlayScene1GerbangPos();
     }
 
     public void PlayScene1GerbangPos()
     {
+        if (IsBlockedByHigherPriorityUI()) return;
         Debug.Log("[RadioDialogue] Memulai sekuens dialog Radio Scene 1...");
 
         List<RadioDialogueLine> lines = new List<RadioDialogueLine>
@@ -186,41 +200,15 @@ public class RadioDialogueManager : MonoBehaviour
             }
         };
 
-        StartDialogueSequence(lines);
+        EnqueueDialogueSequence(lines, false);
     }
 
     public void PlayClue02EbonyStumpRadio(bool waitForCurrentMonologue = true)
     {
-        if (hasPlayedClue02Radio) return;
+        if (hasPlayedClue02Radio || IsBlockedByHigherPriorityUI()) return;
         hasPlayedClue02Radio = true;
-        StartCoroutine(PlayClue02RadioRoutine(waitForCurrentMonologue));
-    }
 
-    private IEnumerator PlayClue02RadioRoutine(bool waitForCurrentMonologue)
-    {
-        if (waitForCurrentMonologue)
-        {
-            float maxWait = 1.2f;
-            float waited = 0f;
-            while (activeDialogueRoutine != null && waited < maxWait)
-            {
-                waited += Time.unscaledDeltaTime;
-                yield return null;
-            }
-            yield return new WaitForSecondsRealtime(0.25f);
-        }
-        else
-        {
-            yield return new WaitForSecondsRealtime(0.5f);
-        }
-
-        Debug.Log("[RadioDialogue] Memulai dialog radio CLUE-02 Tunggul Eboni...");
-
-        if (radioStaticSound != null && audioSource != null)
-        {
-            audioSource.PlayOneShot(radioStaticSound, 0.7f);
-            yield return new WaitForSecondsRealtime(0.35f);
-        }
+        Debug.Log("[RadioDialogue] Menjadwalkan dialog radio CLUE-02 Tunggul Eboni...");
 
         List<RadioDialogueLine> lines = new List<RadioDialogueLine>
         {
@@ -239,15 +227,15 @@ public class RadioDialogueManager : MonoBehaviour
             }
         };
 
-        StartDialogueSequence(lines);
+        EnqueueDialogueSequence(lines, true);
     }
 
     public void PlayFogZoneDialogue()
     {
-        if (hasPlayedFogZoneDialogue) return;
+        if (hasPlayedFogZoneDialogue || IsBlockedByHigherPriorityUI()) return;
         hasPlayedFogZoneDialogue = true;
 
-        Debug.Log("[RadioDialogue] Memulai monolog & dialog radio Zona Kabut Tebal...");
+        Debug.Log("[RadioDialogue] Menjadwalkan monolog & dialog radio Zona Kabut Tebal...");
 
         List<RadioDialogueLine> lines = new List<RadioDialogueLine>
         {
@@ -276,41 +264,15 @@ public class RadioDialogueManager : MonoBehaviour
             }
         };
 
-        StartDialogueSequence(lines);
+        EnqueueDialogueSequence(lines, false);
     }
 
     public void PlayExcavatorLogbookRadio(bool waitForCurrentMonologue = true)
     {
-        if (hasPlayedLogbookRadio) return;
+        if (hasPlayedLogbookRadio || IsBlockedByHigherPriorityUI()) return;
         hasPlayedLogbookRadio = true;
-        StartCoroutine(PlayExcavatorLogbookRoutine(waitForCurrentMonologue));
-    }
 
-    private IEnumerator PlayExcavatorLogbookRoutine(bool waitForCurrentMonologue)
-    {
-        if (waitForCurrentMonologue)
-        {
-            float maxWait = 4.0f;
-            float waited = 0f;
-            while (activeDialogueRoutine != null && waited < maxWait)
-            {
-                waited += Time.unscaledDeltaTime;
-                yield return null;
-            }
-            yield return new WaitForSecondsRealtime(0.45f);
-        }
-        else
-        {
-            yield return new WaitForSecondsRealtime(0.5f);
-        }
-
-        Debug.Log("[RadioDialogue] Memulai dialog radio Buku Log Ekskavator...");
-
-        if (radioStaticSound != null && audioSource != null)
-        {
-            audioSource.PlayOneShot(radioStaticSound, 0.7f);
-            yield return new WaitForSecondsRealtime(0.35f);
-        }
+        Debug.Log("[RadioDialogue] Menjadwalkan dialog radio Buku Log Ekskavator...");
 
         List<RadioDialogueLine> lines = new List<RadioDialogueLine>
         {
@@ -331,41 +293,15 @@ public class RadioDialogueManager : MonoBehaviour
             }
         };
 
-        StartDialogueSequence(lines);
+        EnqueueDialogueSequence(lines, true);
     }
 
     public void PlayClipboardDocumentRadio(bool waitForCurrentMonologue = true)
     {
-        if (hasPlayedClipboardRadio) return;
+        if (hasPlayedClipboardRadio || IsBlockedByHigherPriorityUI()) return;
         hasPlayedClipboardRadio = true;
-        StartCoroutine(PlayClipboardDocumentRoutine(waitForCurrentMonologue));
-    }
 
-    private IEnumerator PlayClipboardDocumentRoutine(bool waitForCurrentMonologue)
-    {
-        if (waitForCurrentMonologue)
-        {
-            float maxWait = 4.0f;
-            float waited = 0f;
-            while (activeDialogueRoutine != null && waited < maxWait)
-            {
-                waited += Time.unscaledDeltaTime;
-                yield return null;
-            }
-            yield return new WaitForSecondsRealtime(0.45f);
-        }
-        else
-        {
-            yield return new WaitForSecondsRealtime(0.5f);
-        }
-
-        Debug.Log("[RadioDialogue] Memulai dialog radio Nadia pasca-inspeksi Dokumen Konsesi...");
-
-        if (radioStaticSound != null && audioSource != null)
-        {
-            audioSource.PlayOneShot(radioStaticSound, 0.7f);
-            yield return new WaitForSecondsRealtime(0.35f);
-        }
+        Debug.Log("[RadioDialogue] Menjadwalkan dialog radio Nadia pasca-inspeksi Dokumen Konsesi...");
 
         List<RadioDialogueLine> lines = new List<RadioDialogueLine>
         {
@@ -379,10 +315,10 @@ public class RadioDialogueManager : MonoBehaviour
             }
         };
 
-        StartDialogueSequence(lines);
+        EnqueueDialogueSequence(lines, true);
     }
 
-    public void ShowMonologue(string monologueText, float duration = 5.0f)
+    public void ShowMonologue(string monologueText, float duration = 5.0f, bool interruptImmediate = true)
     {
         RadioDialogueLine line = new RadioDialogueLine
         {
@@ -392,16 +328,18 @@ public class RadioDialogueManager : MonoBehaviour
             isMonologue = true
         };
 
-        StartDialogueSequence(new List<RadioDialogueLine> { line });
+        StartDialogueSequence(new List<RadioDialogueLine> { line }, interruptImmediate);
     }
 
     /// <summary>
-    /// Menghentikan dan langsung menghilangkan teks dialog/monolog serta antrean radio yang sedang aktif di layar.
+    /// Menghentikan dan langsung menghilangkan teks dialog/monolog serta seluruh antrean radio yang sedang aktif di layar.
     /// </summary>
     public void DismissDialogueImmediate()
     {
+        dialogueQueue.Clear();
         StopAllCoroutines();
         activeDialogueRoutine = null;
+        activeFadeRoutine = null;
 
         if (subtitleCanvasGroup != null)
         {
@@ -414,9 +352,9 @@ public class RadioDialogueManager : MonoBehaviour
         SetRadioState(RadioSpeakerState.None);
     }
 
-    public void StartDialogueSequence(List<RadioDialogueLine> lines)
+    public void EnqueueDialogueSequence(List<RadioDialogueLine> lines, bool playIntroStatic = false)
     {
-        if (IsBlockedByHigherPriorityUI()) return;
+        if (lines == null || lines.Count == 0 || IsBlockedByHigherPriorityUI()) return;
 
         if (subtitleCanvasGroup == null || speakerText == null || bodyText == null)
         {
@@ -424,48 +362,129 @@ public class RadioDialogueManager : MonoBehaviour
             return;
         }
 
+        dialogueQueue.Enqueue(new QueuedDialogueRequest
+        {
+            lines = lines,
+            playIntroStatic = playIntroStatic
+        });
+
+        if (activeDialogueRoutine == null)
+        {
+            activeDialogueRoutine = StartCoroutine(ProcessDialogueQueueRoutine());
+        }
+    }
+
+    public void StartDialogueSequence(List<RadioDialogueLine> lines, bool interruptImmediate = true)
+    {
+        if (lines == null || lines.Count == 0 || IsBlockedByHigherPriorityUI()) return;
+
+        if (subtitleCanvasGroup == null || speakerText == null || bodyText == null)
+        {
+            Debug.LogWarning("[RadioDialogueManager] UI References belum di-assign lengkap di Inspector! Pastikan Subtitle Canvas Group, Speaker Text, dan Body Text sudah ditarik.");
+            return;
+        }
+
+        if (!interruptImmediate)
+        {
+            EnqueueDialogueSequence(lines, false);
+            return;
+        }
+
+        dialogueQueue.Clear();
+        if (activeFadeRoutine != null)
+        {
+            StopCoroutine(activeFadeRoutine);
+            activeFadeRoutine = null;
+        }
         if (activeDialogueRoutine != null)
         {
             StopCoroutine(activeDialogueRoutine);
             activeDialogueRoutine = null;
         }
 
-        activeDialogueRoutine = StartCoroutine(DialogueSequenceRoutine(lines));
+        dialogueQueue.Enqueue(new QueuedDialogueRequest
+        {
+            lines = lines,
+            playIntroStatic = false
+        });
+        activeDialogueRoutine = StartCoroutine(ProcessDialogueQueueRoutine());
     }
 
-    private IEnumerator DialogueSequenceRoutine(List<RadioDialogueLine> lines)
+    private IEnumerator ProcessDialogueQueueRoutine()
     {
-        foreach (var line in lines)
+        while (dialogueQueue.Count > 0)
         {
-            if (line == null) continue;
-
-            SetRadioState(ResolveSpeakerState(line));
-
-            if (line.audioClip != null && audioSource != null)
+            if (IsBlockedByHigherPriorityUI())
             {
-                audioSource.PlayOneShot(line.audioClip, 0.7f);
+                DismissDialogueImmediate();
+                yield break;
             }
 
-            UpdateUIContent(line);
-            yield return StartCoroutine(FadeSubtitle(0f, 1f));
+            QueuedDialogueRequest request = dialogueQueue.Dequeue();
+            if (request == null || request.lines == null || request.lines.Count == 0) continue;
 
-            yield return new WaitForSecondsRealtime(line.duration);
-
-            yield return StartCoroutine(FadeSubtitle(1f, 0f));
-
-            if (line.postDelay > 0.5f)
+            if (request.playIntroStatic && radioStaticSound != null && audioSource != null)
             {
-                SetRadioState(RadioSpeakerState.None);
+                audioSource.PlayOneShot(radioStaticSound, 0.7f);
+                yield return new WaitForSecondsRealtime(0.35f);
             }
 
-            if (line.postDelay > 0f)
+            foreach (var line in request.lines)
             {
-                yield return new WaitForSecondsRealtime(line.postDelay);
+                if (line == null) continue;
+                if (IsBlockedByHigherPriorityUI())
+                {
+                    DismissDialogueImmediate();
+                    yield break;
+                }
+
+                SetRadioState(ResolveSpeakerState(line));
+
+                if (line.audioClip != null && audioSource != null)
+                {
+                    audioSource.PlayOneShot(line.audioClip, 0.7f);
+                }
+
+                UpdateUIContent(line);
+                yield return RunFade(0f, 1f);
+
+                yield return new WaitForSecondsRealtime(line.duration);
+
+                yield return RunFade(1f, 0f);
+
+                if (line.postDelay > 0.5f)
+                {
+                    SetRadioState(RadioSpeakerState.None);
+                }
+
+                if (line.postDelay > 0f)
+                {
+                    yield return new WaitForSecondsRealtime(line.postDelay);
+                }
+            }
+
+            SetRadioState(RadioSpeakerState.None);
+
+            if (dialogueQueue.Count > 0)
+            {
+                yield return new WaitForSecondsRealtime(0.45f);
             }
         }
 
         SetRadioState(RadioSpeakerState.None);
         activeDialogueRoutine = null;
+    }
+
+    private IEnumerator RunFade(float fromAlpha, float toAlpha)
+    {
+        if (activeFadeRoutine != null)
+        {
+            StopCoroutine(activeFadeRoutine);
+            activeFadeRoutine = null;
+        }
+        activeFadeRoutine = StartCoroutine(FadeSubtitle(fromAlpha, toAlpha));
+        yield return activeFadeRoutine;
+        activeFadeRoutine = null;
     }
 
     private RadioSpeakerState ResolveSpeakerState(RadioDialogueLine line)

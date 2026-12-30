@@ -238,7 +238,7 @@ public class InteractableObject : MonoBehaviour
                 hasTriggeredApproach = true;
                 if (RadioDialogueManager.Instance != null)
                 {
-                    RadioDialogueManager.Instance.ShowMonologue(examinationMonologue, monologueDuration);
+                    RadioDialogueManager.Instance.ShowMonologue(examinationMonologue, monologueDuration, false);
                 }
             }
         }

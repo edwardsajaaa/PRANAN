@@ -54,6 +54,8 @@ public class DialogueTriggerZone : MonoBehaviour
     {
         if (hasTriggered && triggerOnce) return;
         if (!IsPlayer(other)) return;
+        if (PrologueController.IsPrologueRunning) return;
+        if (GameStateManager.Instance != null && GameStateManager.Instance.CurrentState != GameState.Exploration) return;
 
         Debug.Log($"[DialogueTriggerZone] Pemain melewati trigger '{gameObject.name}'. Memulai dialog: {triggerType}");
         hasTriggered = true;
@@ -99,7 +101,7 @@ public class DialogueTriggerZone : MonoBehaviour
             case TriggerType.CustomMonologue:
                 if (RadioDialogueManager.Instance != null && !string.IsNullOrEmpty(monologueText))
                 {
-                    RadioDialogueManager.Instance.ShowMonologue(monologueText, monologueDuration);
+                    RadioDialogueManager.Instance.ShowMonologue(monologueText, monologueDuration, false);
                 }
                 break;
 

@@ -114,6 +114,13 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.8.5 - Sistem Antrean & Manajemen Dialog Terpusat Seluruh Scene
+- **Antrean Dialog FIFO & Pembersihan Fade (`RadioDialogueManager`)**:
+  - Mengganti coroutine paralel yang rawan bertabrakan dengan antrean dialog terpusat (`EnqueueDialogueSequence` / `ProcessDialogueQueueRoutine`) serta pembersihan `activeFadeRoutine` agar tidak ada dua dialog radio/monolog yang saling memotong atau berkedip tumpang tindih.
+  - Seluruh trigger eksplorasi (`Scene 1`, `Clue02 Tunggul Eboni`, `Zona Kabut Tebal`, `Buku Log Ekskavator`, `Dokumen Konsesi`, `DialogueTriggerZone`, dan `Approach Monologue`) kini antre rapi secara bergantian, sedangkan monolog di dalam Clue Inspector langsung tampil prioritas.
+- **Proteksi Status Global (`DialogueTriggerZone`, `FogZone`, `WalkieTalkieController`)**:
+  - Mencegah trigger dialog atau kabut menimpa Prolog, Jurnal, Konfrontasi Pak Hendra, maupun layar Ending, serta menyembunyikan model walkie-talkie otomatis saat Jurnal atau Menu terbuka.
+
 ### Versi 1.8.4 - Manajemen Prioritas Dialog Anti-Tabrakan
 - **Proteksi Tumpang Tindih Subtitle (`RadioDialogueManager`, `DialogueManager`, `ClueInspector`, `InteractableObject`)**:
   - `RadioDialogueManager` kini otomatis menghentikan seluruh subtitle dan antrean coroutine radio (`DismissDialogueImmediate`) saat game memasuki status `Dialogue` (konfrontasi Pak Hendra), `Ending`, `Journal`, atau `Menu`, serta memblokir pemicuan subtitle baru selama status tersebut aktif.

@@ -120,7 +120,9 @@ public class WalkieTalkieController : MonoBehaviour
     {
         isBlockedByGameState = newGameState == GameState.Inspection
                             || newGameState == GameState.Dialogue
-                            || newGameState == GameState.Ending;
+                            || newGameState == GameState.Ending
+                            || newGameState == GameState.Journal
+                            || newGameState == GameState.Menu;
 
         if (isBlockedByGameState)
         {

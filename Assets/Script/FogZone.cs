@@ -71,7 +71,8 @@ public class FogZone : MonoBehaviour
         Color col = overrideColor ? targetColor : RenderSettings.fogColor;
         StartFogTransition(targetStartDistance, targetEndDistance, targetDensity, col, targetVolumetricMultiplier, transitionDuration);
 
-        if (triggerFogZoneDialogue && !hasTriggeredDialogue)
+        if (triggerFogZoneDialogue && !hasTriggeredDialogue && !PrologueController.IsPrologueRunning
+            && (GameStateManager.Instance == null || GameStateManager.Instance.CurrentState == GameState.Exploration))
         {
             hasTriggeredDialogue = true;
             if (RadioDialogueManager.Instance != null)
