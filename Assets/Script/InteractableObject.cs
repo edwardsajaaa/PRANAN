@@ -240,6 +240,9 @@ public class InteractableObject : MonoBehaviour
                 {
                     RadioDialogueManager.Instance.ShowMonologue(examinationMonologue, monologueDuration, false);
                 }
+
+                // Auto-simpan ke Jurnal saat pemain menemukan clue lewat pendekatan (contoh: Papan Batas Hutan Lindung)
+                RecordToJournal(examinationMonologue, false);
             }
         }
     }
@@ -320,6 +323,10 @@ public class InteractableObject : MonoBehaviour
         {
             ClueInspector.Instance.StartInspection(this);
         }
+        else
+        {
+            RecordToJournal(string.IsNullOrEmpty(examinationMonologue) ? clueDescription : examinationMonologue, false);
+        }
 
         if (!string.IsNullOrEmpty(examinationMonologue) && playMonologueOnInteract && !triggerMonologueAfterRotate)
         {
@@ -330,10 +337,32 @@ public class InteractableObject : MonoBehaviour
         }
     }
 
+    public string GetDisplayClueName()
+    {
+        if (!string.IsNullOrWhiteSpace(clueName) && !string.Equals(clueName.Trim(), "Objek Bukti", System.StringComparison.OrdinalIgnoreCase))
+        {
+            return clueName;
+        }
+
+        string lowerMono = (examinationMonologue ?? "").ToLowerInvariant();
+        string lowerObj = gameObject.name.ToLowerInvariant();
+
+        if (lowerObj.Contains("naturalfallenlog") || lowerMono.Contains("pohon tumbang alami"))
+        {
+            return "Pohon Tumbang Alami";
+        }
+        if (lowerObj.Contains("papan_batas") || lowerMono.Contains("papan batas"))
+        {
+            return "Papan Batas Hutan Lindung";
+        }
+
+        return string.IsNullOrWhiteSpace(clueName) ? gameObject.name : clueName;
+    }
+
     public ClueEvidenceType GetEffectiveEvidenceType()
     {
         if (evidenceType != ClueEvidenceType.General) return evidenceType;
-        string lower = (clueName + " " + clueDescription).ToLower();
+        string lower = ((clueName ?? "") + " " + (clueDescription ?? "") + " " + (examinationMonologue ?? "")).ToLowerInvariant();
         if (lower.Contains("dokumen") || lower.Contains("izin") || lower.Contains("surat") || lower.Contains("legal"))
             return ClueEvidenceType.PermitDocument;
         if (lower.Contains("tunggul") || lower.Contains("alat") || lower.Contains("mesin") || lower.Contains("kotak") || lower.Contains("gergaji"))
@@ -343,14 +372,29 @@ public class InteractableObject : MonoBehaviour
         return ClueEvidenceType.General;
     }
 
+    public void RecordToJournal(string customObservation = null, bool collected = false)
+    {
+        if (this is NPCMandor) return;
+        if (JournalManager.Instance == null) return;
+
+        string log = !string.IsNullOrWhiteSpace(customObservation)
+            ? customObservation
+            : (!string.IsNullOrWhiteSpace(examinationMonologue) ? examinationMonologue : clueDescription);
+
+        JournalManager.Instance.RecordEvidence(
+            GetDisplayClueName(),
+            category.ToString(),
+            log,
+            GetEffectiveEvidenceType(),
+            collected
+        );
+    }
+
     public virtual void Collect()
     {
         OnCollected?.Invoke(this);
-        if (JournalManager.Instance != null)
-        {
-            JournalManager.Instance.RecordEvidence(clueName, category.ToString(), collectedMessage, GetEffectiveEvidenceType(), true);
-        }
-        Debug.Log($"[InteractableObject] {clueName} berhasil diambil: {collectedMessage}");
+        RecordToJournal(collectedMessage, true);
+        Debug.Log($"[InteractableObject] {GetDisplayClueName()} berhasil diambil: {collectedMessage}");
         gameObject.SetActive(false);
     }
 }

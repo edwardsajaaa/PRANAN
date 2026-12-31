@@ -57,7 +57,7 @@ public class InspectionUI : MonoBehaviour
     {
         if (inspectionPanel != null) inspectionPanel.SetActive(true);
 
-        if (titleText != null) titleText.text = clue.clueName;
+        if (titleText != null) titleText.text = clue.GetDisplayClueName();
         if (categoryText != null) categoryText.text = $"Kategori: {clue.category}";
         if (descriptionText != null) descriptionText.text = clue.clueDescription;
 

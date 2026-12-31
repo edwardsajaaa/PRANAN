@@ -110,22 +110,23 @@ public class PlayerInteract : MonoBehaviour
 
         if (currentBestTarget != null)
         {
+            string displayName = currentBestTarget.GetDisplayClueName();
             if (currentBestTarget.CanInteract)
             {
-                string promptKey = $"READY:{currentBestTarget.GetInstanceID()}:{currentBestTarget.clueName}";
+                string promptKey = $"READY:{currentBestTarget.GetInstanceID()}:{displayName}";
                 if (lastDisplayedPrompt != promptKey)
                 {
                     lastDisplayedPrompt = promptKey;
                     if (ReticleUI.Instance != null)
                     {
-                        ReticleUI.Instance.ShowPrompt(currentBestTarget.clueName);
+                        ReticleUI.Instance.ShowPrompt(displayName);
                     }
                 }
             }
             else
             {
                 int pct = Mathf.RoundToInt(currentBestTarget.OrbitProgressNormalized * 100f);
-                string lockedMsg = $"Kelilingi {currentBestTarget.clueName} terlebih dahulu ({pct}%)";
+                string lockedMsg = $"Kelilingi {displayName} terlebih dahulu ({pct}%)";
                 if (lastDisplayedPrompt != lockedMsg)
                 {
                     lastDisplayedPrompt = lockedMsg;

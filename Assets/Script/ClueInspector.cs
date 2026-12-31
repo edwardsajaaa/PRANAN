@@ -642,6 +642,9 @@ public class ClueInspector : MonoBehaviour
             {
                 RadioDialogueManager.Instance.ShowMonologue(activeClue.examinationMonologue, activeClue.monologueDuration);
             }
+
+            // <<include>> Simpan Barang Bukti otomatis ke Jurnal setelah objek diputar dan diamati
+            activeClue.RecordToJournal(activeClue.examinationMonologue, false);
         }
     }
 
@@ -920,7 +923,7 @@ public class ClueInspector : MonoBehaviour
                 : activeClue.GetEffectiveEvidenceType();
 
             JournalManager.Instance.RecordEvidence(
-                activeClue.clueName,
+                activeClue.GetDisplayClueName(),
                 activeClue.category.ToString(),
                 $"{hotspot.anomalyTitle}: {hotspot.anomalyObservationLog}",
                 effectiveType,
@@ -1052,15 +1055,9 @@ public class ClueInspector : MonoBehaviour
 
     public void SaveAndClose()
     {
-        if (JournalManager.Instance != null && activeClue != null)
+        if (activeClue != null)
         {
-            JournalManager.Instance.RecordEvidence(
-                activeClue.clueName,
-                activeClue.category.ToString(),
-                activeClue.clueDescription,
-                activeClue.GetEffectiveEvidenceType(),
-                false
-            );
+            activeClue.RecordToJournal(activeClue.clueDescription, false);
         }
         CloseInspection();
     }
@@ -1183,12 +1180,22 @@ public class ClueInspector : MonoBehaviour
         }
 
         InteractableObject finishedClue = activeClue;
-        bool inspectedThoroughly = hasDiscoveredHotspotThisInspection || hasTriggeredRotationMonologue || currentHotspots.Count == 0;
+        int hotspotCount = currentHotspots.Count;
+        bool inspectedThoroughly = hasDiscoveredHotspotThisInspection || hasTriggeredRotationMonologue || hotspotCount == 0;
         activeClue = null;
 
         if (GameStateManager.Instance != null)
         {
             GameStateManager.Instance.SetState(GameState.Exploration);
+        }
+
+        if (finishedClue != null && hotspotCount == 0)
+        {
+            // <<include>> Simpan Barang Bukti otomatis ke Jurnal untuk objek tanpa hotspot (seperti Papan Batas & Pohon Tumbang Alami)
+            string observation = !string.IsNullOrWhiteSpace(finishedClue.examinationMonologue)
+                ? finishedClue.examinationMonologue
+                : finishedClue.clueDescription;
+            finishedClue.RecordToJournal(observation, false);
         }
 
         if (inspectedThoroughly && finishedClue != null)

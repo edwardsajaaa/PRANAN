@@ -69,7 +69,7 @@ PRANAN adalah game investigasi dan eksplorasi forensik lingkungan berbasis sudut
 | **Mouse** | `Exploration` | Rotasi Sudut Pandang Kamera (Pitch -80 s.d. +80 Derajat) |
 | **Left Shift** | `Exploration` | Berlari (*Sprint*) |
 | **E** | `Exploration` | Berinteraksi dengan Bukti / Memulai Dialog dengan NPC Mandor |
-| **J** | `Exploration` / `Journal` | Membuka dan Menutup Jurnal Investigasi Forensik |
+| **Tab** / **J** | `Exploration` / `Journal` | Membuka dan Menutup Jurnal Investigasi & Meja Deduksi |
 | **Klik Kiri (Tahan & Seret)** | `Inspection` | Rotasi Bebas 360 Derajat Model Barang Bukti 3D |
 | **Scroll Wheel Mouse** | `Inspection` | Perbesaran (*Zoom In / Zoom Out*) Model Bukti |
 | **F** | `Inspection` | Mengambil dan Mengamankan Bukti ke Jurnal |
@@ -113,6 +113,18 @@ dotnet build Assembly-CSharp.csproj
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi 1.9.0 - Jurnal Investigasi, Meja Deduksi (Eureka Moment), & Auto-Simpan Bukti
+- **Perbaikan Aktivasi Shortcut `[Tab]` & `[J]` (`GameStateManager`, `JournalManager`)**:
+  - Menginisialisasi `JournalManager` otomatis sejak awal scene lewat `GameStateManager.Start()` sehingga tombol **`Tab`** maupun **`J`** langsung merespons kapan saja pada mode eksplorasi (dan tetap terkunci aman selama Prolog berjalan).
+  - Menambahkan indikator HUD minimalis di pojok kanan atas (`[Tab / J] Jurnal & Deduksi`) serta notifikasi *toast* singkat setiap kali barang bukti baru tercatat.
+- **Meja Deduksi Interaktif / *Eureka Moment* (`JournalManager`)**:
+  - Membangun ulang tampilan Jurnal dengan tata letak dua kolom (`CanvasScaler 1920x1080`, font `FragmentMono`) berisi daftar kartu barang bukti yang dapat diklik di sisi kiri dan **Meja Deduksi** interaktif di sisi kanan.
+  - Pemain dapat memilih 2 bukti (`Slot A + Slot B`) dan menggabungkannya untuk membuka 2 kesimpulan utama sesuai naskah:
+    1. `[Tunggul Kayu Eboni]` + `[Buku Log Kerja Ekskavator]` = **Alibi Bencana Alam Palsu (Pembalakan Liar Terencana)**.
+    2. `[Papan Batas Hutan Lindung]` + `[Surat Izin Konsesi Palsu]` = **Kejahatan Korporasi & Manipulasi Izin Konsesi**.
+- **Auto-Simpan Semua Barang Bukti ke Jurnal (`InteractableObject`, `ClueInspector`, `InspectionUI`, `PlayerInteract`)**:
+  - Menambahkan pencatatan otomatis (`<<include>> Simpan Barang Bukti`) untuk bukti tanpa *hotspot* seperti **Papan Batas Hutan Lindung** (saat didekati maupun diinspeksi) dan **Pohon Tumbang Alami** (saat diputar/diinspeksi), lengkap dengan resolusi nama tampilan otomatis (`GetDisplayClueName`) agar tidak lagi tampil sebagai `"Objek Bukti"`.
 
 ### Versi 1.8.5 - Sistem Antrean & Manajemen Dialog Terpusat Seluruh Scene
 - **Antrean Dialog FIFO & Pembersihan Fade (`RadioDialogueManager`)**:

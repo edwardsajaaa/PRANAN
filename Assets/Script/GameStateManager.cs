@@ -65,6 +65,12 @@ public class GameStateManager : MonoBehaviour
 
     private void Start()
     {
+        // Pastikan JournalManager selalu aktif sejak awal permainan agar shortcut [Tab] / [J] langsung merespons
+        if (JournalManager.Instance == null)
+        {
+            Debug.LogWarning("[GameStateManager] Gagal menginisialisasi JournalManager.");
+        }
+
         if (currentState != GameState.Menu)
         {
             SetState(GameState.Exploration);
