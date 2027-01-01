@@ -621,6 +621,21 @@ public class PrologueController : MonoBehaviour
                     playerCanvas = canvases[0].gameObject;
                 }
             }
+
+            if (playerCanvas == null)
+            {
+                ReticleUI reticle = FindObjectOfType<ReticleUI>(true);
+                if (reticle != null)
+                {
+                    Canvas parentCanvas = reticle.GetComponentInParent<Canvas>(true);
+                    playerCanvas = parentCanvas != null ? parentCanvas.gameObject : reticle.gameObject;
+                }
+                else
+                {
+                    GameObject uiDot = GameObject.Find("CanvasUIDot");
+                    if (uiDot != null) playerCanvas = uiDot;
+                }
+            }
         }
     }
 

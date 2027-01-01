@@ -114,6 +114,10 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.9.1 - Dukungan Pemisahan `CanvasUIDot` dari Hierarchy Player
+- **Deteksi Otomatis `playerCanvas` di Luar Hierarchy `Player` (`PrologueController`)**:
+  - Menambahkan fallback pencarian `ReticleUI` dan `CanvasUIDot` di seluruh scene agar `CanvasUIDot` dapat dipindahkan keluar dari child `Player`/`Main Camera` tanpa merusak sembunyi/tampil HUD saat Prolog, sekaligus mencegah titik gizmo `Player` melayang jauh di Scene View akibat ukuran bounding box Canvas UI.
+
 ### Versi 1.9.0 - Jurnal Investigasi, Meja Deduksi (Eureka Moment), & Auto-Simpan Bukti
 - **Perbaikan Aktivasi Shortcut `[Tab]` & `[J]` (`GameStateManager`, `JournalManager`)**:
   - Menginisialisasi `JournalManager` otomatis sejak awal scene lewat `GameStateManager.Start()` sehingga tombol **`Tab`** maupun **`J`** langsung merespons kapan saja pada mode eksplorasi (dan tetap terkunci aman selama Prolog berjalan).
