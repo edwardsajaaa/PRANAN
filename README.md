@@ -114,6 +114,10 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.10.2 - Pembersihan Arahan Aksi Kurung pada Dialog Konfrontasi
+- **Teks Dialog Murni Tanpa Deskripsi Gestur (`DialogueManager`)**:
+  - Menghapus seluruh catatan aksi dalam tanda kurung (*stage directions*, seperti *(Nengok sambil masang muka kaget...)*, *(Ketawa kecil sambil geleng-geleng kepala...)*, dan lainnya) pada 7 baris dialog Pak Hendra karena seluruh gestur kini telah divisualisasikan langsung oleh animasi 3D karakter.
+
 ### Versi 1.10.1 - Patroli Berjalan Pak Hendra (`Anim_Hendra_Walk`) & Rotasi Hadap Pemain
 - **Patroli Otomatis Sebelum Konfrontasi (`NPCMandor`)**:
   - Menambahkan sistem patroli berjalan (`enablePatrol`, `patrolWaypoints`, `autoPatrolDistance`, `walkSpeed`, `waypointPauseDuration`, `keepGroundedOnTerrain`) yang otomatis mengaktifkan parameter `IsWalking` (`Anim_Hendra_Walk`) saat Pak Hendra menyusuri area tebing dan berhenti sejenak di `Anim_Hendra_Idle_Cliff` di setiap ujung jalur.

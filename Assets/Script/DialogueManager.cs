@@ -179,7 +179,7 @@ public class DialogueManager : MonoBehaviour
                 if (mandorAnim != null) mandorAnim.PlayTurnGreet();
                 ShowDialogueStep(
                     "Pak Hendra (Mandor Lapangan)",
-                    "<i>(Nengok sambil masang muka kaget tapi sok ramah)</i> \"Eh, halo Dek! Siapa yang ngizinin masuk ke area kerja proyek? Adik ini dari tim pemantau lingkungan itu ya?\"",
+                    "\"Eh, halo Dek! Siapa yang ngizinin masuk ke area kerja proyek? Adik ini dari tim pemantau lingkungan itu ya?\"",
                     ("Lanjutkan...", () => ShowOpeningLine(1))
                 );
                 break;
@@ -208,7 +208,7 @@ public class DialogueManager : MonoBehaviour
         bool hasPhys = JournalManager.Instance != null && (JournalManager.Instance.hasPhysicalClue || JournalManager.Instance.hasManMadeClue);
 
         const string mandorOpeningFinale =
-            "<i>(Ketawa kecil sambil geleng-geleng kepala, menunjuk ke arah tumpukan kayu gelondongan)</i> \"Aduh, Dek Rangga... Coba lihat sendiri keliling kita. Kemarau tahun ini ganas banget, pohon-pohon tua pada mati kering, kesambar petir, terus roboh kena angin ribut! Kami bawa alat ke sini itu niatnya bantu pemerintah bersihin <b>kayu-kayu mati yang ditumpuk itu</b>, biar nggak busuk atau malah memicu kebakaran hutan. Jadi ini murni bencana alam, Dek, bukan penebangan liar!\"";
+            "\"Aduh, Dek Rangga... Coba lihat sendiri keliling kita. Kemarau tahun ini ganas banget, pohon-pohon tua pada mati kering, kesambar petir, terus roboh kena angin ribut! Kami bawa alat ke sini itu niatnya bantu pemerintah bersihin <b>kayu-kayu mati yang ditumpuk itu</b>, biar nggak busuk atau malah memicu kebakaran hutan. Jadi ini murni bencana alam, Dek, bukan penebangan liar!\"";
 
         if (hasDoc && hasPhys)
         {
@@ -259,7 +259,7 @@ public class DialogueManager : MonoBehaviour
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Senyumnya langsung hilang, mukanya pucat dan mundur selangkah menyentuh pagar kayu tebing)</i> \"K-kamu... berani-beraninya bongkar tenda saya?! Dengar dulu, Dek, jangan gegabah! Kita bisa atur ini baik-baik. Saya di lapangan cuma jalanin perintah bos besar di pusat!\"",
+                "\"K-kamu... berani-beraninya bongkar tenda saya?! Dengar dulu, Dek, jangan gegabah! Kita bisa atur ini baik-baik. Saya di lapangan cuma jalanin perintah bos besar di pusat!\"",
                 () => GetMandorAnim()?.PlayTalk()
             ),
             (
@@ -286,7 +286,7 @@ public class DialogueManager : MonoBehaviour
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Mendengus kesal, tapi masih bisa ngeles)</i> \"Ck, itu cuma urusan perpanjangan kertas yang telat diurus sama orang kantor pusat! Lagian kamu nggak punya bukti fisik di lapangan kalau kami yang nebang pohon-pohon hidup itu. Ya udah, kami matiin mesin hari ini sampai surat barunya turun. Puas?!\"",
+                "\"Ck, itu cuma urusan perpanjangan kertas yang telat diurus sama orang kantor pusat! Lagian kamu nggak punya bukti fisik di lapangan kalau kami yang nebang pohon-pohon hidup itu. Ya udah, kami matiin mesin hari ini sampai surat barunya turun. Puas?!\"",
                 () => GetMandorAnim()?.PlayTalk()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingB_Neutral));
@@ -307,7 +307,7 @@ public class DialogueManager : MonoBehaviour
         GetMandorAnim()?.PlayPointTimberOnly();
         ShowDialogueStep(
             "Pak Hendra (Mandor Lapangan)",
-            "<i>(Maju selangkah, nada suaranya menantang)</i> \"Terus kenapa kalau kami pakai gergaji mesin sama ekskavator?! Memangnya ngangkat <b>tumpukan kayu roboh segede gaban</b> itu harus pakai tangan kosong?! Kami ini kerja pegang surat izin konsesi resmi dari pemerintah, Dek! Memangnya kamu punya bukti kalau surat izin kami ilegal?!\"",
+            "\"Terus kenapa kalau kami pakai gergaji mesin sama ekskavator?! Memangnya ngangkat <b>tumpukan kayu roboh segede gaban</b> itu harus pakai tangan kosong?! Kami ini kerja pegang surat izin konsesi resmi dari pemerintah, Dek! Memangnya kamu punya bukti kalau surat izin kami ilegal?!\"",
             ("[Gertak Balik: Ancam Sebar Nomor Mesin Ekskavator & Pencemaran Solar ke Media]", PlayRoute3ASequence),
             ("[Ragu-ragu / Mundur: Ngaku Belum Ngecek Surat Izin di Tenda]", PlayRoute3BSequence)
         );
@@ -324,7 +324,7 @@ public class DialogueManager : MonoBehaviour
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Mulai panik dan keringat dingin)</i> \"Sialan... Oke, oke! Stop semua mesin! Kami tarik mundur pekerja sore ini juga!\"",
+                "\"Sialan... Oke, oke! Stop semua mesin! Kami tarik mundur pekerja sore ini juga!\"",
                 () => GetMandorAnim()?.PlayTalk()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingB_Neutral));
@@ -341,7 +341,7 @@ public class DialogueManager : MonoBehaviour
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Ketawa ngakak meremehkan)</i> \"Hahaha! Masuk ke proyek orang modal curiga doang tapi buta aturan hukum! Udah sana pulang, sebelum saya panggil satpam buat nyeret kamu keluar dari bukit ini!\"",
+                "\"Hahaha! Masuk ke proyek orang modal curiga doang tapi buta aturan hukum! Udah sana pulang, sebelum saya panggil satpam buat nyeret kamu keluar dari bukit ini!\"",
                 () => GetMandorAnim()?.PlayLaughShakeOnly()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingC_Bad));
