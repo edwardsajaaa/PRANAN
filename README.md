@@ -114,6 +114,12 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.10.1 - Patroli Berjalan Pak Hendra (`Anim_Hendra_Walk`) & Rotasi Hadap Pemain
+- **Patroli Otomatis Sebelum Konfrontasi (`NPCMandor`)**:
+  - Menambahkan sistem patroli berjalan (`enablePatrol`, `patrolWaypoints`, `autoPatrolDistance`, `walkSpeed`, `waypointPauseDuration`, `keepGroundedOnTerrain`) yang otomatis mengaktifkan parameter `IsWalking` (`Anim_Hendra_Walk`) saat Pak Hendra menyusuri area tebing dan berhenti sejenak di `Anim_Hendra_Idle_Cliff` di setiap ujung jalur.
+  - Saat pemain mendekat untuk konfrontasi Scene 5, Pak Hendra langsung berhenti berjalan dan memutar tubuh secara halus (berbasis `unscaledDeltaTime`) menghadap kamera Rangga.
+  - Menambahkan visualisasi jalur patroli berwarna cyan di Scene View (`OnDrawGizmosSelected`).
+
 ### Versi 1.10.0 - Setup Full Animasi 8 Klip Pak Hendra & Integrasi Dialog Scene 5
 - **Sinkronisasi FBX Terbaru 8 Klip (`CHR_NPC_Foreman_Hendra.fbx`)**:
   - Memperbarui aset `CHR_NPC_Foreman_Hendra.fbx` ke versi lengkap 8 klip animasi (`Idle_Cliff`, `Walk`, `Turn_SurprisedFriendly`, `Listen_Skeptical`, `Laugh_ShakeHead`, `Point_Timber`, `Laugh_PointTimber`, `Talk_Explain`).
