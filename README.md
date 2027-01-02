@@ -114,6 +114,12 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.11.1 - Pembersihan Aset UI Otomatis & Mode Wiring UI Jurnal Manual
+- **Penghapusan Aset & Generator UI Otomatis (`Assets/UI Jurnal`, `JournalUIAssetBank`)**:
+  - Menghapus folder aset PNG otomatis (`Assets/UI Jurnal/`) dan `JournalUIAssetBank.cs` agar tampilan Jurnal & Meja Deduksi dapat disusun secara manual di Canvas Unity Editor.
+- **Refactor `JournalManager` Siap Hubung UI Manual (`JournalManager.cs`)**:
+  - Mempertahankan seluruh logika investigasi, pencatatan 5 clue (`RecordEvidence` / `discoveredClues`), shortcut **`[Tab]` / `[J]` / `[Q]`**, serta logika pasangan deduksi (`OnClickDeduksiCard`, `SelectBukti`, `OpenTabBukti`, `OpenTabDeduksi`, `ResetDeduksi`) yang siap dihubungkan langsung melalui Inspector & `Button.OnClick()` pada Canvas buatan manual.
+
 ### Versi 1.11.0 - Redesign UI Jurnal & Meja Deduksi Gaya Buku Lapangan (Figma PRANAN Jurnal)
 - **Ekspor 23 Aset Grafis Figma ke `Assets/UI Jurnal/` (`JournalUIAssetBank`)**:
   - Mengekspor seluruh aset grafis 2× PNG dari desain Figma *PRANAN Jurnal* ke folder `Assets/UI Jurnal/` (`Buku_Jurnal`, 5 foto Polaroid detail, 5 stempel merah, 4 kartu Polaroid deduksi, lingkaran pensil, selotip, klip kertas, panah merah, pin merah, lencana `TERHUBUNG`, serta 2 benang merah).
