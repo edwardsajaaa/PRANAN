@@ -114,6 +114,15 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.10.0 - Setup Full Animasi 8 Klip Pak Hendra & Integrasi Dialog Scene 5
+- **Sinkronisasi FBX Terbaru 8 Klip (`CHR_NPC_Foreman_Hendra.fbx`)**:
+  - Memperbarui aset `CHR_NPC_Foreman_Hendra.fbx` ke versi lengkap 8 klip animasi (`Idle_Cliff`, `Walk`, `Turn_SurprisedFriendly`, `Listen_Skeptical`, `Laugh_ShakeHead`, `Point_Timber`, `Laugh_PointTimber`, `Talk_Explain`).
+- **Kontroler & Auto-Setup Animator (`HendraAnimationController.cs`)**:
+  - Menambahkan komponen runtime `HendraAnimationController` dengan `AnimatorUpdateMode.UnscaledTime` agar animasi Pak Hendra tetap bergerak mulus meskipun dialog konfrontasi membekukan `Time.timeScale = 0`.
+  - Menyediakan auto-setup Editor (`[InitializeOnLoad]` + menu **`Tools → PRANAN → Setup Full Animasi Pak Hendra`**) yang otomatis mengatur `Generic Rig`, *Loop Time* per klip, membangun penuh `Assets/Animation/AC_Hendra.controller` (8 parameter, 8 state, transisi `Any State`, *locomotion* `Idle ↔ Walk`, serta *exit-time follow-through*), dan mengonfigurasi komponen `Animator` pada objek Pak Hendra di scene.
+- **Sinkronisasi Gestur Dialog Konfrontasi (`NPCMandor`, `DialogueManager`)**:
+  - Menghubungkan setiap baris dialog pembuka Scene 5, 4 rute percabangan bukti, hingga penutupan Ending dengan gestur animasi Pak Hendra (`PlayTurnGreet`, `PlayListen`, `PlayLaughAndPointTimber`, `PlayPointTimberOnly`, `PlayLaughShakeOnly`, `PlayTalk`, `PlayIdle`).
+
 ### Versi 1.9.1 - Dukungan Pemisahan `CanvasUIDot` dari Hierarchy Player
 - **Deteksi Otomatis `playerCanvas` di Luar Hierarchy `Player` (`PrologueController`)**:
   - Menambahkan fallback pencarian `ReticleUI` dan `CanvasUIDot` di seluruh scene agar `CanvasUIDot` dapat dipindahkan keluar dari child `Player`/`Main Camera` tanpa merusak sembunyi/tampil HUD saat Prolog, sekaligus mencegah titik gizmo `Player` melayang jauh di Scene View akibat ukuran bounding box Canvas UI.

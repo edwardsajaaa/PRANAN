@@ -13,6 +13,30 @@ public class NPCMandor : InteractableObject
     public float defaultLookHeightOffset = 1.45f;
 
     private bool hasTriggeredConfrontation = false;
+    private HendraAnimationController animationController;
+
+    public HendraAnimationController AnimationController
+    {
+        get
+        {
+            if (animationController == null)
+            {
+                animationController = GetComponent<HendraAnimationController>()
+                    ?? GetComponentInChildren<HendraAnimationController>();
+                if (animationController == null && (GetComponent<Animator>() != null || GetComponentInChildren<Animator>() != null))
+                {
+                    animationController = gameObject.AddComponent<HendraAnimationController>();
+                }
+            }
+            return animationController;
+        }
+    }
+
+    private void Start()
+    {
+        // Pastikan HendraAnimationController & Animator UnscaledTime langsung siap sebelum konfrontasi dimulai
+        var _ = AnimationController;
+    }
 
     private void Reset()
     {

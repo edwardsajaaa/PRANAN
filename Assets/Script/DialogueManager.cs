@@ -55,6 +55,7 @@ public class DialogueManager : MonoBehaviour
 
     private List<GameObject> activeOptionButtons = new List<GameObject>();
     private Coroutine cameraFocusRoutine;
+    private NPCMandor activeMandor;
     private bool isConfrontationActive = false;
     private static Sprite cachedBottomGradientSprite;
 
@@ -86,6 +87,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         isConfrontationActive = true;
+        activeMandor = mandor;
         EnsureDialogueUI();
 
         if (GameStateManager.Instance != null)
@@ -103,6 +105,11 @@ public class DialogueManager : MonoBehaviour
         }
 
         ShowOpeningLine(0);
+    }
+
+    private HendraAnimationController GetMandorAnim()
+    {
+        return activeMandor != null ? activeMandor.AnimationController : null;
     }
 
     private IEnumerator LockCameraOnMandorRoutine(NPCMandor mandor)
@@ -164,9 +171,12 @@ public class DialogueManager : MonoBehaviour
 
     private void ShowOpeningLine(int step)
     {
+        HendraAnimationController mandorAnim = GetMandorAnim();
+
         switch (step)
         {
             case 0:
+                if (mandorAnim != null) mandorAnim.PlayTurnGreet();
                 ShowDialogueStep(
                     "Pak Hendra (Mandor Lapangan)",
                     "<i>(Nengok sambil masang muka kaget tapi sok ramah)</i> \"Eh, halo Dek! Siapa yang ngizinin masuk ke area kerja proyek? Adik ini dari tim pemantau lingkungan itu ya?\"",
@@ -175,6 +185,7 @@ public class DialogueManager : MonoBehaviour
                 break;
 
             case 1:
+                if (mandorAnim != null) mandorAnim.PlayListen();
                 ShowDialogueStep(
                     "Rangga",
                     "\"Saya Rangga, Pak. Saya ditugasin ngecek langsung laporan ratusan hektare hutan lindung yang hilang di bukit ini.\"",
@@ -190,6 +201,9 @@ public class DialogueManager : MonoBehaviour
 
     public void EvaluateConvergingDecisionTree()
     {
+        HendraAnimationController mandorAnim = GetMandorAnim();
+        if (mandorAnim != null) mandorAnim.PlayLaughAndPointTimber();
+
         bool hasDoc = JournalManager.Instance != null && (JournalManager.Instance.hasDocumentClue || JournalManager.Instance.hasPermitFraud);
         bool hasPhys = JournalManager.Instance != null && (JournalManager.Instance.hasPhysicalClue || JournalManager.Instance.hasManMadeClue);
 
@@ -236,44 +250,51 @@ public class DialogueManager : MonoBehaviour
 
     private void PlayRoute1Sequence()
     {
-        PlayDialogueSequence(new (string speaker, string body)[]
+        PlayDialogueSequence(new (string speaker, string body, Action onShow)[]
         {
             (
                 "Rangga",
-                "\"Udahlah Pak Hendra, nggak usah nyalahin kemarau sama bencana alam! Pohon yang roboh kena angin atau petir itu seratnya patah berantakan, bukan kepotong rata 90 derajat pakai <b>gergaji mesin</b>! Saya udah foto semuanya mulai dari <b>tunggul kayu eboni</b> di lembah, catatan <b>ekskavator</b> Bapak yang kerja ngumpet-ngumpet jam dua subuh tanpa pelat nomor, sampai <b>surat izin</b> di meja tenda Bapak yang stempelnya udah mati dari tahun 2021 dan melanggar batas Hutan Lindung!\""
+                "\"Udahlah Pak Hendra, nggak usah nyalahin kemarau sama bencana alam! Pohon yang roboh kena angin atau petir itu seratnya patah berantakan, bukan kepotong rata 90 derajat pakai <b>gergaji mesin</b>! Saya udah foto semuanya mulai dari <b>tunggul kayu eboni</b> di lembah, catatan <b>ekskavator</b> Bapak yang kerja ngumpet-ngumpet jam dua subuh tanpa pelat nomor, sampai <b>surat izin</b> di meja tenda Bapak yang stempelnya udah mati dari tahun 2021 dan melanggar batas Hutan Lindung!\"",
+                () => GetMandorAnim()?.PlayListen()
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Senyumnya langsung hilang, mukanya pucat dan mundur selangkah menyentuh pagar kayu tebing)</i> \"K-kamu... berani-beraninya bongkar tenda saya?! Dengar dulu, Dek, jangan gegabah! Kita bisa atur ini baik-baik. Saya di lapangan cuma jalanin perintah bos besar di pusat!\""
+                "<i>(Senyumnya langsung hilang, mukanya pucat dan mundur selangkah menyentuh pagar kayu tebing)</i> \"K-kamu... berani-beraninya bongkar tenda saya?! Dengar dulu, Dek, jangan gegabah! Kita bisa atur ini baik-baik. Saya di lapangan cuma jalanin perintah bos besar di pusat!\"",
+                () => GetMandorAnim()?.PlayTalk()
             ),
             (
                 "Rangga",
-                "\"Simpan aja alasan Bapak buat polisi kehutanan nanti. Nadia, kirim semua foto bukti dan titik koordinat ini ke penegak hukum sekarang!\""
+                "\"Simpan aja alasan Bapak buat polisi kehutanan nanti. Nadia, kirim semua foto bukti dan titik koordinat ini ke penegak hukum sekarang!\"",
+                () => GetMandorAnim()?.PlayListen()
             ),
             (
                 "Nadia (Via Radio)",
-                "\"Semua berkas udah terkirim! Tim patroli gabungan lagi meluncur ke lokasi kamu sekarang!\""
+                "\"Semua berkas udah terkirim! Tim patroli gabungan lagi meluncur ke lokasi kamu sekarang!\"",
+                () => GetMandorAnim()?.PlayListen()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingA_Good));
     }
 
     private void PlayRoute2Sequence()
     {
-        PlayDialogueSequence(new (string speaker, string body)[]
+        PlayDialogueSequence(new (string speaker, string body, Action onShow)[]
         {
             (
                 "Rangga",
-                "\"Alasan pembersihan lahan Bapak itu ilegal! Saya udah lihat <b>papan dokumen surat tugas</b> di meja tenda logistik Bapak. Stempel izinnya udah mati sejak 2021, dan koordinat petanya jelas-jelas nabrak batas Hutan Lindung Negara!\""
+                "\"Alasan pembersihan lahan Bapak itu ilegal! Saya udah lihat <b>papan dokumen surat tugas</b> di meja tenda logistik Bapak. Stempel izinnya udah mati sejak 2021, dan koordinat petanya jelas-jelas nabrak batas Hutan Lindung Negara!\"",
+                () => GetMandorAnim()?.PlayListen()
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Mendengus kesal, tapi masih bisa ngeles)</i> \"Ck, itu cuma urusan perpanjangan kertas yang telat diurus sama orang kantor pusat! Lagian kamu nggak punya bukti fisik di lapangan kalau kami yang nebang pohon-pohon hidup itu. Ya udah, kami matiin mesin hari ini sampai surat barunya turun. Puas?!\""
+                "<i>(Mendengus kesal, tapi masih bisa ngeles)</i> \"Ck, itu cuma urusan perpanjangan kertas yang telat diurus sama orang kantor pusat! Lagian kamu nggak punya bukti fisik di lapangan kalau kami yang nebang pohon-pohon hidup itu. Ya udah, kami matiin mesin hari ini sampai surat barunya turun. Puas?!\"",
+                () => GetMandorAnim()?.PlayTalk()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingB_Neutral));
     }
 
     private void PlayRoute3IntroSequence()
     {
+        GetMandorAnim()?.PlayListen();
         ShowDialogueStep(
             "Rangga",
             "\"Bencana alam darimana, Pak?! Saya nemu puluhan <b>tunggul kayu</b> yang dipotong rapi pakai <b>gergaji mesin</b>, ditambah ada <b>ekskavator</b> yang disembunyiin di balik terpal lengkap sama <b>buku jadwal kerja tengah malam</b>!\"",
@@ -283,6 +304,7 @@ public class DialogueManager : MonoBehaviour
 
     private void ShowRoute3PlayerAgencyChoice()
     {
+        GetMandorAnim()?.PlayPointTimberOnly();
         ShowDialogueStep(
             "Pak Hendra (Mandor Lapangan)",
             "<i>(Maju selangkah, nada suaranya menantang)</i> \"Terus kenapa kalau kami pakai gergaji mesin sama ekskavator?! Memangnya ngangkat <b>tumpukan kayu roboh segede gaban</b> itu harus pakai tangan kosong?! Kami ini kerja pegang surat izin konsesi resmi dari pemerintah, Dek! Memangnya kamu punya bukti kalau surat izin kami ilegal?!\"",
@@ -293,50 +315,56 @@ public class DialogueManager : MonoBehaviour
 
     private void PlayRoute3ASequence()
     {
-        PlayDialogueSequence(new (string speaker, string body)[]
+        PlayDialogueSequence(new (string speaker, string body, Action onShow)[]
         {
             (
                 "Rangga",
-                "\"Kalau emang izinnya resmi, nggak mungkin kerja ngumpet-ngumpet jam dua pagi sambil buang limbah solar dari <b>drum bocor</b> ke hulu sungai warga! Nomor rangka ekskavator Bapak udah difoto dan teman saya di pos pusat siap nyebarin ke media nasional sama kementerian. Mau distop sekarang atau kantor pusat Bapak diaudit hari ini juga?!\""
+                "\"Kalau emang izinnya resmi, nggak mungkin kerja ngumpet-ngumpet jam dua pagi sambil buang limbah solar dari <b>drum bocor</b> ke hulu sungai warga! Nomor rangka ekskavator Bapak udah difoto dan teman saya di pos pusat siap nyebarin ke media nasional sama kementerian. Mau distop sekarang atau kantor pusat Bapak diaudit hari ini juga?!\"",
+                () => GetMandorAnim()?.PlayListen()
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Mulai panik dan keringat dingin)</i> \"Sialan... Oke, oke! Stop semua mesin! Kami tarik mundur pekerja sore ini juga!\""
+                "<i>(Mulai panik dan keringat dingin)</i> \"Sialan... Oke, oke! Stop semua mesin! Kami tarik mundur pekerja sore ini juga!\"",
+                () => GetMandorAnim()?.PlayTalk()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingB_Neutral));
     }
 
     private void PlayRoute3BSequence()
     {
-        PlayDialogueSequence(new (string speaker, string body)[]
+        PlayDialogueSequence(new (string speaker, string body, Action onShow)[]
         {
             (
                 "Rangga",
-                "\"S-saya emang belum ngecek surat izinnya sih, Pak... tapi tebangan pohon di bawah itu beneran mencurigakan...\""
+                "\"S-saya emang belum ngecek surat izinnya sih, Pak... tapi tebangan pohon di bawah itu beneran mencurigakan...\"",
+                () => GetMandorAnim()?.PlayListen()
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "<i>(Ketawa ngakak meremehkan)</i> \"Hahaha! Masuk ke proyek orang modal curiga doang tapi buta aturan hukum! Udah sana pulang, sebelum saya panggil satpam buat nyeret kamu keluar dari bukit ini!\""
+                "<i>(Ketawa ngakak meremehkan)</i> \"Hahaha! Masuk ke proyek orang modal curiga doang tapi buta aturan hukum! Udah sana pulang, sebelum saya panggil satpam buat nyeret kamu keluar dari bukit ini!\"",
+                () => GetMandorAnim()?.PlayLaughShakeOnly()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingC_Bad));
     }
 
     private void PlayRoute4Sequence()
     {
-        PlayDialogueSequence(new (string speaker, string body)[]
+        PlayDialogueSequence(new (string speaker, string body, Action onShow)[]
         {
             (
                 "Rangga",
-                "\"Tapi... bukit yang gundul ini luas banget, Pak. Apa iya kemarau sama angin ribut bisa bikin pohon tumbang sebanyak ini?\""
+                "\"Tapi... bukit yang gundul ini luas banget, Pak. Apa iya kemarau sama angin ribut bisa bikin pohon tumbang sebanyak ini?\"",
+                () => GetMandorAnim()?.PlayListen()
             ),
             (
                 "Pak Hendra (Mandor Lapangan)",
-                "\"Ya iyalah, Dek! Makanya kalau belum pernah turun ke hutan jangan gampang kemakan isu. Udah ya, kalau nggak ada bukti apa-apa yang kamu cari, mending balik kanan sekarang. Jangan ganggu orang lagi kerja!\""
+                "\"Ya iyalah, Dek! Makanya kalau belum pernah turun ke hutan jangan gampang kemakan isu. Udah ya, kalau nggak ada bukti apa-apa yang kamu cari, mending balik kanan sekarang. Jangan ganggu orang lagi kerja!\"",
+                () => GetMandorAnim()?.PlayLaughShakeOnly()
             )
         }, "Lihat Epilog...", () => TriggerEnding(EndingType.EndingC_Bad));
     }
 
-    private void PlayDialogueSequence((string speaker, string body)[] lines, string finalButtonLabel, UnityEngine.Events.UnityAction onComplete)
+    private void PlayDialogueSequence((string speaker, string body, Action onShow)[] lines, string finalButtonLabel, UnityEngine.Events.UnityAction onComplete)
     {
         if (lines == null || lines.Length == 0)
         {
@@ -347,7 +375,7 @@ public class DialogueManager : MonoBehaviour
         ShowSequenceIndex(lines, 0, finalButtonLabel, onComplete);
     }
 
-    private void ShowSequenceIndex((string speaker, string body)[] lines, int index, string finalButtonLabel, UnityEngine.Events.UnityAction onComplete)
+    private void ShowSequenceIndex((string speaker, string body, Action onShow)[] lines, int index, string finalButtonLabel, UnityEngine.Events.UnityAction onComplete)
     {
         bool isLast = index >= lines.Length - 1;
         string btnText = isLast ? finalButtonLabel : "Lanjutkan...";
@@ -355,6 +383,7 @@ public class DialogueManager : MonoBehaviour
             ? onComplete
             : () => ShowSequenceIndex(lines, index + 1, finalButtonLabel, onComplete);
 
+        lines[index].onShow?.Invoke();
         ShowDialogueStep(lines[index].speaker, lines[index].body, (btnText, nextAction));
     }
 
@@ -478,6 +507,8 @@ public class DialogueManager : MonoBehaviour
 
     public void TriggerEnding(EndingType ending)
     {
+        GetMandorAnim()?.PlayIdle();
+
         if (RadioDialogueManager.Instance != null)
         {
             RadioDialogueManager.Instance.DismissDialogueImmediate();
