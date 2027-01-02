@@ -114,6 +114,14 @@ dotnet build Assembly-CSharp.csproj
 
 ## Catatan Perubahan (Changelog)
 
+### Versi 1.11.0 - Redesign UI Jurnal & Meja Deduksi Gaya Buku Lapangan (Figma PRANAN Jurnal)
+- **Ekspor 23 Aset Grafis Figma ke `Assets/UI Jurnal/` (`JournalUIAssetBank`)**:
+  - Mengekspor seluruh aset grafis 2× PNG dari desain Figma *PRANAN Jurnal* ke folder `Assets/UI Jurnal/` (`Buku_Jurnal`, 5 foto Polaroid detail, 5 stempel merah, 4 kartu Polaroid deduksi, lingkaran pensil, selotip, klip kertas, panah merah, pin merah, lencana `TERHUBUNG`, serta 2 benang merah).
+  - Menambahkan auto-setup Editor (`JournalUIAssetBank.cs` + menu **`Tools → PRANAN → Setup Aset UI Jurnal (Figma)`**) yang otomatis mengonfigurasi seluruh PNG sebagai `Sprite` tajam tanpa kompresi buram dan membangun `Assets/UI Jurnal/Resources/JournalUIAssetBank.asset` agar terbawa otomatis pada build `.exe`.
+- **Tampilan Jurnal Dua Tab (`Bukti` & `Deduksi`) Sesuai Desain Figma (`JournalManager`)**:
+  - **Tab `Bukti`**: Buku catatan lapangan terbuka (`1440×900`) dengan daftar 5 barang bukti yang dilingkari pensil merah saat dipilih, foto Polaroid lengkap dengan selotip/klip/panah/stempel, catatan lapangan Rangga, dan kotak **Kata Nadia di radio (STADI 2025)**.
+  - **Tab `Deduksi`**: Papan 2×2 kartu Polaroid ber-pin merah yang dapat diklik untuk menarik **benang merah** (`CLUE-02 + CLUE-03` dan `CLUE-01 + CLUE-04`), memunculkan lencana **`TERHUBUNG`**, stempel **`EUREKA!`**, pesan ketidakcocokan, status kesiapan konfrontasi Pak Hendra (`Bad` / `Neutral` / `Good Ending`), serta tombol **Reset Deduksi**.
+
 ### Versi 1.10.2 - Pembersihan Arahan Aksi Kurung pada Dialog Konfrontasi
 - **Teks Dialog Murni Tanpa Deskripsi Gestur (`DialogueManager`)**:
   - Menghapus seluruh catatan aksi dalam tanda kurung (*stage directions*, seperti *(Nengok sambil masang muka kaget...)*, *(Ketawa kecil sambil geleng-geleng kepala...)*, dan lainnya) pada 7 baris dialog Pak Hendra karena seluruh gestur kini telah divisualisasikan langsung oleh animasi 3D karakter.

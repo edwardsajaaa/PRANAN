@@ -44,14 +44,33 @@ public class JournalManager : MonoBehaviour
         }
     }
 
-    private enum DeductionClueTag
+    private enum JournalTab
     {
-        None,
-        BoundarySign,
-        NaturalFallenLog,
-        EbonyStump,
-        ExcavatorLogbook,
-        PermitDocument
+        Bukti,
+        Deduksi
+    }
+
+    private enum ClueSlotId
+    {
+        Clue01_BoundarySign = 0,
+        Pembanding_NaturalLog = 1,
+        Clue02_EbonyStump = 2,
+        Clue03_ExcavatorLogbook = 3,
+        Clue04_PermitDocument = 4
+    }
+
+    private class ClueSpec
+    {
+        public ClueSlotId id;
+        public string listTitle;
+        public string listZone;
+        public string detailTitle;
+        public string fieldNote;
+        public string nadiaQuote;
+        public string lockedHint;
+        public float rowY;
+        public float rowHeight;
+        public float rowTiltDeg;
     }
 
     [Header("STADI 2025 Investigation Boolean Variables")]
@@ -75,31 +94,147 @@ public class JournalManager : MonoBehaviour
     public KeyCode secondaryToggleKey = KeyCode.Tab;
     public KeyCode closeKey = KeyCode.Q;
 
-    [Header("UI Containers")]
+    [Header("UI References")]
     public GameObject journalCanvas;
     public GameObject journalPanel;
-    public TextMeshProUGUI statusSummaryText;
-    public TextMeshProUGUI clueListText;
-    public TextMeshProUGUI stadiEducationalText;
-    public Button closeButton;
+    public JournalUIAssetBank assetBank;
 
-    // Runtime Deduction Board UI references
-    private RectTransform clueCardsContainer;
-    private TextMeshProUGUI emptyCluesText;
-    private TextMeshProUGUI slotAText;
-    private TextMeshProUGUI slotBText;
-    private Image slotABackground;
-    private Image slotBBackground;
-    private Button combineButton;
-    private Image combineButtonImage;
-    private TextMeshProUGUI combineButtonText;
-    private TextMeshProUGUI deductionFeedbackText;
-    private TextMeshProUGUI conclusion1TitleText;
-    private TextMeshProUGUI conclusion1BodyText;
-    private Image conclusion1Bg;
-    private TextMeshProUGUI conclusion2TitleText;
-    private TextMeshProUGUI conclusion2BodyText;
-    private Image conclusion2Bg;
+    // Color Palette dari Figma PRANAN Jurnal
+    private static readonly Color ColBackdrop = new Color(0.133f, 0.149f, 0.098f, 0.94f);        // #222619
+    private static readonly Color ColInkDark = new Color(0.169f, 0.141f, 0.110f, 1f);            // #2B241C
+    private static readonly Color ColInkMuted = new Color(0.302f, 0.263f, 0.212f, 1f);           // #4D4336
+    private static readonly Color ColInkLocked = new Color(0.490f, 0.447f, 0.365f, 0.85f);
+    private static readonly Color ColRedAccent = new Color(0.588f, 0.161f, 0.110f, 1f);          // #96291C
+    private static readonly Color ColGreenVerify = new Color(0.176f, 0.290f, 0.169f, 1f);        // #2D4A2B
+    private static readonly Color ColAmberStatus = new Color(0.549f, 0.294f, 0.086f, 1f);
+    private static readonly Color ColCardCream = new Color(0.914f, 0.886f, 0.788f, 1f);          // #E9E2C9
+    private static readonly Color ColCardLocked = new Color(0.827f, 0.780f, 0.659f, 1f);         // #D3C7A8
+    private static readonly Color ColTabActive = new Color(0.867f, 0.827f, 0.714f, 1f);          // #DDD3B6
+    private static readonly Color ColTabInactive = new Color(0.553f, 0.463f, 0.314f, 1f);        // #8D7650
+    private static readonly Color ColBtnTextLight = new Color(0.953f, 0.918f, 0.831f, 1f);       // #F3EAD4
+
+    private static readonly ClueSpec[] ClueCatalog = new ClueSpec[]
+    {
+        new ClueSpec
+        {
+            id = ClueSlotId.Clue01_BoundarySign,
+            listTitle = "1. Papan batas hutan lindung",
+            listZone = "Zona 1, pos perbatasan",
+            detailTitle = "Papan batas hutan lindung",
+            fieldNote = "Catnya sengaja dikerok pakai parang biar buram, tapi garis merahnya masih kebaca jelas. Harusnya nggak boleh ada penebangan atau alat berat sama sekali di area ini.",
+            nadiaQuote = "Hutan lindung dilindungi hukum sebagai penyangga tata air dan pencegah banjir bandang.",
+            lockedHint = "Belum diperiksa di lokasi. Periksa papan batas kawasan di Zona 1 (pos perbatasan).",
+            rowY = 218f,
+            rowHeight = 104f,
+            rowTiltDeg = 0.9f
+        },
+        new ClueSpec
+        {
+            id = ClueSlotId.Pembanding_NaturalLog,
+            listTitle = "–. Pohon tumbang alami (pembanding)",
+            listZone = "Antara zona 1 dan 2",
+            detailTitle = "Pohon tumbang alami (pembanding)",
+            fieldNote = "Nah, kalau pohon tumbang alami karena kemarau dan petir tuh kayak gini. Patahannya nggak beraturan, seratnya mencuat ke mana-mana, dan tunas semak baru udah mulai tumbuh lagi.",
+            nadiaQuote = "Ingat alasan pihak pengelola kemarin: mereka ngotot hutan rusak gara-gara kemarau dan angin ribut.",
+            lockedHint = "Belum diperiksa di lokasi. Cari pohon tumbang alami yang kering & gosong antara Zona 1 dan 2.",
+            rowY = 323f,
+            rowHeight = 104f,
+            rowTiltDeg = -0.7f
+        },
+        new ClueSpec
+        {
+            id = ClueSlotId.Clue02_EbonyStump,
+            listTitle = "2. Tunggul eboni raksasa",
+            listZone = "Zona 2, lembah batang patah",
+            detailTitle = "Tunggul eboni raksasa",
+            fieldNote = "Permukaannya rata banget! Potongannya rapi 90 derajat, masih ada serbuk gergaji basah, bau oli rantai, sama tanda cat semprot merah. Angin ribut dari mana yang bisa motong serapi ini?!",
+            nadiaQuote = "Laporan STADI 2025: saat kanopi hutan hujan ditebang paksa pas kemarau panjang, lantai hutan kering kerontang dan gampang meledak jadi karhutla!",
+            lockedHint = "Belum diperiksa di lokasi. Periksa tunggul kayu eboni di Zona 2 (lembah batang patah).",
+            rowY = 428f,
+            rowHeight = 102f,
+            rowTiltDeg = 0.4f
+        },
+        new ClueSpec
+        {
+            id = ClueSlotId.Clue03_ExcavatorLogbook,
+            listTitle = "3. Buku log ekskavator",
+            listZone = "Zona 2, jalur kubangan rantai",
+            detailTitle = "Buku log ekskavator",
+            fieldNote = "Jam operasinya tiap jam 11 malam sampai jam 4 subuh, target angkut 120 kubik kayu per minggu. Pelat nomor alat beratnya juga dicopot. Kerja ngumpet-ngumpet kayak maling!",
+            nadiaQuote = "Air sungai surut kena kemarau malah kecampur tumpahan solar hitam. Ditambah bakar semak kering, satu bukit bisa ludes!",
+            lockedHint = "Belum diperiksa di lokasi. Ikuti jalur kubangan rantai alat berat di Zona 2 dan periksa buku log dekat ekskavator.",
+            rowY = 529f,
+            rowHeight = 106f,
+            rowTiltDeg = -0.9f
+        },
+        new ClueSpec
+        {
+            id = ClueSlotId.Clue04_PermitDocument,
+            listTitle = "4. Papan jalan & surat izin konsesi",
+            listZone = "Zona 3, kamp logistik mandor",
+            detailTitle = "Papan jalan & surat izin konsesi",
+            fieldNote = "Sekilas kelihatan resmi, tapi lihat stempel dinasnya: udah mati sejak Oktober 2021! Titik koordinat di petanya sengaja digeser biar nerobos ke Hutan Lindung Negara.",
+            nadiaQuote = "Persis data STADI 2025: 71% perusakan hutan emang mainnya di balik izin konsesi yang diakalin kayak gini!",
+            lockedHint = "Belum diperiksa di lokasi. Cari papan dokumen surat izin di meja tenda kamp logistik mandor (Zona 3).",
+            rowY = 635f,
+            rowHeight = 104f,
+            rowTiltDeg = 0.7f
+        }
+    };
+
+    private readonly bool[] discoveredClues = new bool[5];
+    private JournalTab activeTab = JournalTab.Bukti;
+    private int selectedBuktiIndex = 0;
+    private int selectedDeduksiCard = -1; // 0=CLUE01, 1=CLUE02, 2=CLUE03, 3=CLUE04
+
+    // Tab Roots & Buttons
+    private GameObject buktiRoot;
+    private GameObject deduksiRoot;
+    private Image tabBuktiBg;
+    private Image tabDeduksiBg;
+
+    // Tab Bukti UI
+    private readonly TextMeshProUGUI[] buktiRowTitleTexts = new TextMeshProUGUI[5];
+    private readonly TextMeshProUGUI[] buktiRowZoneTexts = new TextMeshProUGUI[5];
+    private RectTransform pencilCircleRect;
+    private Image detailPolaroidImg;
+    private GameObject detailLockedOverlay;
+    private Image detailStempelImg;
+    private TextMeshProUGUI detailTitleText;
+    private TextMeshProUGUI detailFieldNoteText;
+    private GameObject detailNadiaBox;
+    private TextMeshProUGUI detailNadiaBodyText;
+
+    // Tab Deduksi UI (index 0=CLUE01, 1=CLUE02, 2=CLUE03, 3=CLUE04)
+    private readonly Image[] dedCardImages = new Image[4];
+    private readonly Outline[] dedCardOutlines = new Outline[4];
+    private readonly RectTransform[] dedPinRects = new RectTransform[4];
+    private readonly GameObject[] dedConnectedBadges = new GameObject[4];
+    private readonly GameObject[] dedLockedOverlays = new GameObject[4];
+    private GameObject benangFisikObj;
+    private GameObject benangDokumenObj;
+    private GameObject mismatchBoxObj;
+    private TextMeshProUGUI mismatchBoxText;
+
+    // Kesimpulan 1 & 2 UI
+    private Image concl1Bg;
+    private RectTransform concl1Rect;
+    private TextMeshProUGUI concl1TopText;
+    private TextMeshProUGUI concl1TitleText;
+    private TextMeshProUGUI concl1BodyText;
+    private GameObject concl1EurekaObj;
+
+    private Image concl2Bg;
+    private RectTransform concl2Rect;
+    private TextMeshProUGUI concl2TopText;
+    private TextMeshProUGUI concl2TitleText;
+    private TextMeshProUGUI concl2BodyText;
+    private GameObject concl2EurekaObj;
+
+    // Status Konfrontasi UI
+    private TextMeshProUGUI dedCountText;
+    private TextMeshProUGUI confrontHeadlineText;
+    private TextMeshProUGUI confrontBodyText;
 
     // Minimalist Exploration Corner HUD & Save Toast
     private GameObject hudHintRoot;
@@ -109,10 +244,9 @@ public class JournalManager : MonoBehaviour
     private CanvasGroup toastCanvasGroup;
     private float toastTimer = 0f;
 
-    private JournalEntry selectedSlotA;
-    private JournalEntry selectedSlotB;
     private bool isJournalOpen = false;
-    private TMP_FontAsset cachedFont;
+    private TMP_FontAsset fontTypewriter;
+    private TMP_FontAsset fontHandwriting;
 
     public bool IsJournalOpen => isJournalOpen;
 
@@ -208,15 +342,109 @@ public class JournalManager : MonoBehaviour
             recordedEntries.Add(newEntry);
         }
 
+        int matchedSlot = ResolveClueSlotIndex(name, log, type);
+        if (matchedSlot >= 0 && matchedSlot < discoveredClues.Length)
+        {
+            if (!discoveredClues[matchedSlot])
+            {
+                discoveredClues[matchedSlot] = true;
+                selectedBuktiIndex = matchedSlot;
+            }
+        }
+
         EnsureJournalUI();
         UpdateJournalDisplay();
 
         if (isNewEntry)
         {
-            ShowEvidenceToast($"Bukti dicatat: {name}  —  Tekan [Tab / J] untuk Meja Deduksi");
+            ShowEvidenceToast($"Tercatat di Jurnal: {name}  —  [Tab / J]");
         }
 
-        Debug.Log($"[JournalManager] Bukti dicatat: {name} (DocumentClue={hasDocumentClue}, PhysicalClue={hasPhysicalClue}, PermitFraud={hasPermitFraud}, ManMade={hasManMadeClue}, Natural={hasNaturalClue})");
+        Debug.Log($"[JournalManager] Bukti dicatat: {name} (Slot={matchedSlot}, DocumentClue={hasDocumentClue}, PhysicalClue={hasPhysicalClue}, Natural={hasNaturalClue})");
+    }
+
+    private int ResolveClueSlotIndex(string clueName, string log, ClueEvidenceType type)
+    {
+        string combined = ((clueName ?? "") + " " + (log ?? "")).ToLowerInvariant();
+
+        if (type == ClueEvidenceType.PermitDocument
+            || combined.Contains("surat izin")
+            || combined.Contains("konsesi")
+            || combined.Contains("stempel")
+            || combined.Contains("kedaluwarsa")
+            || combined.Contains("papan jalan"))
+        {
+            return (int)ClueSlotId.Clue04_PermitDocument;
+        }
+
+        if (combined.Contains("buku log")
+            || combined.Contains("ekskavator")
+            || combined.Contains("excavator")
+            || combined.Contains("tengah malam")
+            || combined.Contains("120 kubik"))
+        {
+            return (int)ClueSlotId.Clue03_ExcavatorLogbook;
+        }
+
+        if (combined.Contains("tunggul")
+            || combined.Contains("eboni")
+            || combined.Contains("gergaji"))
+        {
+            return (int)ClueSlotId.Clue02_EbonyStump;
+        }
+
+        if (combined.Contains("papan batas")
+            || combined.Contains("batas hutan"))
+        {
+            return (int)ClueSlotId.Clue01_BoundarySign;
+        }
+
+        if (type == ClueEvidenceType.NaturalEvidence
+            || combined.Contains("tumbang alami")
+            || combined.Contains("petir"))
+        {
+            return (int)ClueSlotId.Pembanding_NaturalLog;
+        }
+
+        return -1;
+    }
+
+    private void SyncDiscoveredFromRecordedEntries()
+    {
+        for (int i = 0; i < recordedEntries.Count; i++)
+        {
+            JournalEntry e = recordedEntries[i];
+            if (e == null) continue;
+            int idx = ResolveClueSlotIndex(e.clueName, e.observationLog, e.evidenceType);
+            if (idx >= 0 && idx < discoveredClues.Length)
+            {
+                discoveredClues[idx] = true;
+            }
+        }
+        if (hasNaturalClue) discoveredClues[(int)ClueSlotId.Pembanding_NaturalLog] = true;
+        if (hasDocumentClue || hasPermitFraud) discoveredClues[(int)ClueSlotId.Clue04_PermitDocument] = true;
+    }
+
+    private int CountDiscoveredClues()
+    {
+        int c = 0;
+        for (int i = 0; i < discoveredClues.Length; i++)
+        {
+            if (discoveredClues[i]) c++;
+        }
+        return c;
+    }
+
+    private static int DeduksiCardToCatalogIndex(int dedCardIdx)
+    {
+        switch (dedCardIdx)
+        {
+            case 0: return (int)ClueSlotId.Clue01_BoundarySign;
+            case 1: return (int)ClueSlotId.Clue02_EbonyStump;
+            case 2: return (int)ClueSlotId.Clue03_ExcavatorLogbook;
+            case 3: return (int)ClueSlotId.Clue04_PermitDocument;
+            default: return -1;
+        }
     }
 
     public void OpenJournal()
@@ -246,427 +474,382 @@ public class JournalManager : MonoBehaviour
         UpdateHudVisibility();
     }
 
-    public void UpdateJournalDisplay()
+    private void SwitchTab(JournalTab tab)
     {
-        int unlockedDeductions = (hasDeducedFakeDisaster ? 1 : 0) + (hasDeducedCorporateFraud ? 1 : 0);
-
-        if (statusSummaryText != null)
+        activeTab = tab;
+        if (tab == JournalTab.Bukti)
         {
-            string docStatus = (hasDocumentClue || hasPermitFraud)
-                ? "<color=#81C784>[TERVERIFIKASI]</color> Izin Konsesi"
-                : "<color=#E57373>[BELUM]</color> Dokumen Izin";
-            string trackStatus = (hasPhysicalClue || hasManMadeClue)
-                ? "<color=#81C784>[TERVERIFIKASI]</color> Fisik / Alat Berat"
-                : "<color=#E57373>[BELUM]</color> Bukti Fisik";
-            string natStatus = hasNaturalClue
-                ? "<color=#81C784>[TERCATAT]</color> Alami"
-                : "<color=#9E9E9E>[OPSIONAL]</color> Alami";
-            string dedStatus = unlockedDeductions == 2
-                ? "<color=#FFD54F>2/2 LENGKAP</color>"
-                : $"<color=#FFD54F>{unlockedDeductions}/2 TERBUKA</color>";
-
-            statusSummaryText.text =
-                $"DOKUMEN: {docStatus}   |   FISIK: {trackStatus}   |   ALAMI: {natStatus}   |   DEDUKSI: {dedStatus}";
+            HideMismatchBox();
+            selectedDeduksiCard = -1;
         }
-
-        if (hudHintText != null)
-        {
-            hudHintText.text = $"[Tab / J] Jurnal & Deduksi ({recordedEntries.Count} Bukti | {unlockedDeductions}/2)";
-        }
-
-        RebuildClueCards();
-        RefreshDeductionSlotsUI();
-        RefreshConclusionsUI();
-
-        if (stadiEducationalText != null)
-        {
-            stadiEducationalText.text =
-                "<color=#FFD54F><b>ARSIP FORENSIK STADI 2025</b></color>\n" +
-                "• <b>71% Manipulasi Konsesi</b>: Pembalakan liar berlindung di balik izin kedaluwarsa & pergeseran koordinat batas Hutan Lindung.\n" +
-                "• <b>Jejak Mekanis</b>: Potongan rata 90° gergaji mesin & jadwal operasi gelap alat berat membantah alibi bencana alam.\n" +
-                "• <b>Kontras Alami</b>: Pohon tumbang alami akibat kemarau/petir patah berserat acak, bukan terpotong rapi.";
-        }
+        UpdateJournalDisplay();
     }
 
-    private void OnClueCardClicked(JournalEntry entry)
+    private void SelectBuktiRow(int index)
     {
-        if (entry == null) return;
-
-        if (selectedSlotA == entry)
-        {
-            selectedSlotA = null;
-        }
-        else if (selectedSlotB == entry)
-        {
-            selectedSlotB = null;
-        }
-        else if (selectedSlotA == null)
-        {
-            selectedSlotA = entry;
-        }
-        else if (selectedSlotB == null)
-        {
-            selectedSlotB = entry;
-        }
-        else
-        {
-            selectedSlotB = entry;
-        }
-
-        SetFeedbackMessage(
-            selectedSlotA != null && selectedSlotB != null
-                ? "Dua bukti terpilih. Klik 'HUBUNGKAN BUKTI' untuk menarik kesimpulan deduksi."
-                : "Pilih 2 barang bukti dari daftar di kiri untuk digabungkan di Meja Deduksi.",
-            new Color(0.78f, 0.84f, 0.90f, 0.95f)
-        );
-
-        RebuildClueCards();
-        RefreshDeductionSlotsUI();
+        if (index < 0 || index >= ClueCatalog.Length) return;
+        selectedBuktiIndex = index;
+        UpdateBuktiTabUI();
     }
 
-    private void ClearSlotA()
+    private void OnDeduksiCardClicked(int cardIndex)
     {
-        if (selectedSlotA == null) return;
-        selectedSlotA = null;
-        RebuildClueCards();
-        RefreshDeductionSlotsUI();
-    }
+        if (cardIndex < 0 || cardIndex >= 4) return;
 
-    private void ClearSlotB()
-    {
-        if (selectedSlotB == null) return;
-        selectedSlotB = null;
-        RebuildClueCards();
-        RefreshDeductionSlotsUI();
-    }
-
-    private void ResetDeductionSelection()
-    {
-        selectedSlotA = null;
-        selectedSlotB = null;
-        SetFeedbackMessage(
-            "Pilih 2 barang bukti di sebelah kiri untuk menemukan keterkaitan (Eureka Moment).",
-            new Color(0.75f, 0.80f, 0.86f, 0.9f)
-        );
-        RebuildClueCards();
-        RefreshDeductionSlotsUI();
-    }
-
-    private void TryCombineSelectedClues()
-    {
-        if (selectedSlotA == null || selectedSlotB == null)
+        int catIndex = DeduksiCardToCatalogIndex(cardIndex);
+        if (!discoveredClues[catIndex])
         {
-            SetFeedbackMessage(
-                "Pilih 2 bukti berbeda terlebih dahulu pada Slot A dan Slot B.",
-                new Color(1f, 0.78f, 0.4f, 1f)
-            );
+            ShowMismatchBox($"Bukti ini belum ditemukan di lapangan. {ClueCatalog[catIndex].lockedHint}");
             return;
         }
 
-        DeductionClueTag tagA = GetDeductionTag(selectedSlotA);
-        DeductionClueTag tagB = GetDeductionTag(selectedSlotB);
-
-        // Deduksi 1: [Tunggul Bekas Gergaji Mesin] + [Catatan Kerja Tengah Malam Ekskavator]
-        if (MatchesPair(tagA, tagB, DeductionClueTag.EbonyStump, DeductionClueTag.ExcavatorLogbook))
+        // Jika kartu sudah terhubung di deduksi yang terbuka, beri tahu singkat
+        if ((cardIndex == 1 || cardIndex == 2) && hasDeducedFakeDisaster)
         {
-            bool alreadyDone = hasDeducedFakeDisaster;
+            ShowMismatchBox("Pasangan CLUE-02 & CLUE-03 sudah terhubung membentuk Kesimpulan 1 (Alibi Bencana Alam Palsu).");
+            return;
+        }
+        if ((cardIndex == 0 || cardIndex == 3) && hasDeducedCorporateFraud)
+        {
+            ShowMismatchBox("Pasangan CLUE-01 & CLUE-04 sudah terhubung membentuk Kesimpulan 2 (Manipulasi Izin Konsesi).");
+            return;
+        }
+
+        // Pilih kartu pertama atau batal pilih
+        if (selectedDeduksiCard == -1)
+        {
+            selectedDeduksiCard = cardIndex;
+            HideMismatchBox();
+            UpdateDeduksiTabUI();
+            return;
+        }
+
+        if (selectedDeduksiCard == cardIndex)
+        {
+            selectedDeduksiCard = -1;
+            HideMismatchBox();
+            UpdateDeduksiTabUI();
+            return;
+        }
+
+        // Evaluasi pasangan 2 kartu (sesuai Figma PRANAN Jurnal)
+        int a = selectedDeduksiCard;
+        int b = cardIndex;
+        selectedDeduksiCard = -1;
+
+        bool isPhysicalPair = (a == 1 && b == 2) || (a == 2 && b == 1); // CLUE-02 + CLUE-03
+        bool isDocumentPair = (a == 0 && b == 3) || (a == 3 && b == 0); // CLUE-01 + CLUE-04
+
+        if (isPhysicalPair)
+        {
             hasDeducedFakeDisaster = true;
             hasPhysicalClue = true;
             hasManMadeClue = true;
-
-            SetFeedbackMessage(
-                alreadyDone
-                    ? "KESIMPULAN #1 SUDAH TERBUKA: Alibi Bencana Alam Palsu (Pembalakan Liar Terencana)."
-                    : "EUREKA! KESIMPULAN #1 TERUNGKAP: Alibi Bencana Alam Palsu — Potongan gergaji mesin + jadwal gelap ekskavator jam 23.00–04.00 membuktikan pembalakan liar terencana!",
-                new Color(0.55f, 0.95f, 0.65f, 1f)
-            );
-
-            selectedSlotA = null;
-            selectedSlotB = null;
+            HideMismatchBox();
             UpdateJournalDisplay();
             return;
         }
 
-        // Deduksi 2: [Papan Batas Hutan Lindung] + [Surat Izin Kedaluwarsa 2021]
-        if (MatchesPair(tagA, tagB, DeductionClueTag.BoundarySign, DeductionClueTag.PermitDocument))
+        if (isDocumentPair)
         {
-            bool alreadyDone = hasDeducedCorporateFraud;
             hasDeducedCorporateFraud = true;
             hasDocumentClue = true;
             hasPermitFraud = true;
-
-            SetFeedbackMessage(
-                alreadyDone
-                    ? "KESIMPULAN #2 SUDAH TERBUKA: Kejahatan Korporasi & Manipulasi Izin Konsesi."
-                    : "EUREKA! KESIMPULAN #2 TERUNGKAP: Kejahatan Korporasi & Manipulasi Izin Konsesi — Batas Hutan Lindung disamarkan sementara surat izin kedaluwarsa 2021 menggeser koordinat ilegal!",
-                new Color(0.55f, 0.95f, 0.65f, 1f)
-            );
-
-            selectedSlotA = null;
-            selectedSlotB = null;
+            HideMismatchBox();
             UpdateJournalDisplay();
             return;
         }
 
-        // Feedback khusus jika membandingkan pohon tumbang alami vs tunggul eboni
-        if (MatchesPair(tagA, tagB, DeductionClueTag.NaturalFallenLog, DeductionClueTag.EbonyStump))
-        {
-            SetFeedbackMessage(
-                "Kontras forensik terlihat jelas (patahan alami vs potongan rata 90°). Untuk membongkar operasi terencana mereka, gabungkan Tunggul Kayu Eboni dengan Buku Log Kerja Ekskavator!",
-                new Color(1f, 0.85f, 0.45f, 1f)
-            );
-            return;
-        }
-
-        SetFeedbackMessage(
-            "Kedua bukti ini belum saling mengunci. Petunjuk: gabungkan [Tunggul Kayu Eboni + Buku Log Ekskavator] atau [Papan Batas Hutan Lindung + Surat Izin Konsesi Palsu].",
-            new Color(1f, 0.62f, 0.52f, 1f)
-        );
+        ShowMismatchBox("Hmm, dua bukti ini belum langsung nyambung. Coba cocokkan Tunggul Eboni + Log Ekskavator, atau Papan Batas + Izin Kedaluwarsa.");
+        UpdateDeduksiTabUI();
     }
 
-    private static bool MatchesPair(DeductionClueTag a, DeductionClueTag b, DeductionClueTag target1, DeductionClueTag target2)
+    private void OnResetDeductionClicked()
     {
-        return (a == target1 && b == target2) || (a == target2 && b == target1);
+        selectedDeduksiCard = -1;
+        hasDeducedFakeDisaster = false;
+        hasDeducedCorporateFraud = false;
+        HideMismatchBox();
+        UpdateJournalDisplay();
     }
 
-    private static DeductionClueTag GetDeductionTag(JournalEntry entry)
+    private void ShowMismatchBox(string message)
     {
-        if (entry == null) return DeductionClueTag.None;
-
-        string combined = ((entry.clueName ?? "") + " " + (entry.observationLog ?? "")).ToLowerInvariant();
-
-        if (entry.evidenceType == ClueEvidenceType.PermitDocument
-            || combined.Contains("surat izin")
-            || combined.Contains("konsesi")
-            || combined.Contains("stempel")
-            || combined.Contains("kedaluwarsa"))
+        if (mismatchBoxObj != null && mismatchBoxText != null)
         {
-            return DeductionClueTag.PermitDocument;
+            mismatchBoxText.text = message;
+            mismatchBoxObj.SetActive(true);
         }
-
-        if (combined.Contains("buku log")
-            || combined.Contains("ekskavator")
-            || combined.Contains("excavator")
-            || combined.Contains("tengah malam")
-            || combined.Contains("120 kubik"))
-        {
-            return DeductionClueTag.ExcavatorLogbook;
-        }
-
-        if (combined.Contains("tunggul")
-            || combined.Contains("eboni")
-            || combined.Contains("gergaji"))
-        {
-            return DeductionClueTag.EbonyStump;
-        }
-
-        if (combined.Contains("papan batas")
-            || combined.Contains("batas hutan"))
-        {
-            return DeductionClueTag.BoundarySign;
-        }
-
-        if (entry.evidenceType == ClueEvidenceType.NaturalEvidence
-            || combined.Contains("tumbang alami")
-            || combined.Contains("petir"))
-        {
-            return DeductionClueTag.NaturalFallenLog;
-        }
-
-        return DeductionClueTag.None;
     }
 
-    private void RebuildClueCards()
+    private void HideMismatchBox()
     {
-        if (clueCardsContainer == null) return;
-
-        for (int i = clueCardsContainer.childCount - 1; i >= 0; i--)
+        if (mismatchBoxObj != null)
         {
-            Destroy(clueCardsContainer.GetChild(i).gameObject);
+            mismatchBoxObj.SetActive(false);
+        }
+    }
+
+    public void UpdateJournalDisplay()
+    {
+        SyncDiscoveredFromRecordedEntries();
+
+        int discoveredCount = CountDiscoveredClues();
+        int unlockedDeductions = (hasDeducedFakeDisaster ? 1 : 0) + (hasDeducedCorporateFraud ? 1 : 0);
+
+        if (hudHintText != null)
+        {
+            hudHintText.text = $"[Tab / J] Jurnal Lapangan ({discoveredCount}/5 Bukti | {unlockedDeductions}/2 Deduksi)";
         }
 
-        bool hasEntries = recordedEntries.Count > 0;
-        if (emptyCluesText != null)
+        if (buktiRoot != null) buktiRoot.SetActive(activeTab == JournalTab.Bukti);
+        if (deduksiRoot != null) deduksiRoot.SetActive(activeTab == JournalTab.Deduksi);
+
+        if (tabBuktiBg != null) tabBuktiBg.color = activeTab == JournalTab.Bukti ? ColTabActive : ColTabInactive;
+        if (tabDeduksiBg != null) tabDeduksiBg.color = activeTab == JournalTab.Deduksi ? ColTabActive : ColTabInactive;
+
+        UpdateBuktiTabUI();
+        UpdateDeduksiTabUI();
+    }
+
+    private void UpdateBuktiTabUI()
+    {
+        if (buktiRoot == null) return;
+
+        for (int i = 0; i < ClueCatalog.Length; i++)
         {
-            emptyCluesText.gameObject.SetActive(!hasEntries);
-        }
-
-        if (!hasEntries) return;
-
-        TMP_FontAsset font = ResolveFont();
-
-        for (int i = 0; i < recordedEntries.Count; i++)
-        {
-            JournalEntry entry = recordedEntries[i];
-            bool isSlotA = selectedSlotA == entry;
-            bool isSlotB = selectedSlotB == entry;
-
-            GameObject cardObj = new GameObject($"ClueCard_{i}");
-            cardObj.transform.SetParent(clueCardsContainer, false);
-
-            Image cardBg = cardObj.AddComponent<Image>();
-            if (isSlotA || isSlotB)
+            ClueSpec spec = ClueCatalog[i];
+            bool found = discoveredClues[i];
+            if (buktiRowTitleTexts[i] != null)
             {
-                cardBg.color = new Color(0.26f, 0.22f, 0.11f, 0.96f);
+                buktiRowTitleTexts[i].text = spec.listTitle;
+                buktiRowTitleTexts[i].color = found ? ColInkDark : ColInkLocked;
             }
-            else
+            if (buktiRowZoneTexts[i] != null)
             {
-                cardBg.color = new Color(0.11f, 0.14f, 0.17f, 0.92f);
+                buktiRowZoneTexts[i].text = found ? spec.listZone : $"{spec.listZone}  [belum ditemukan]";
+                buktiRowZoneTexts[i].color = found ? ColInkMuted : ColInkLocked;
             }
+        }
 
-            Outline cardOutline = cardObj.AddComponent<Outline>();
-            cardOutline.effectColor = (isSlotA || isSlotB)
-                ? new Color(1f, 0.82f, 0.32f, 0.95f)
-                : new Color(0.25f, 0.31f, 0.37f, 0.65f);
-            cardOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        ClueSpec active = ClueCatalog[Mathf.Clamp(selectedBuktiIndex, 0, ClueCatalog.Length - 1)];
+        bool activeFound = discoveredClues[selectedBuktiIndex];
 
-            Button cardBtn = cardObj.AddComponent<Button>();
-            cardBtn.targetGraphic = cardBg;
-            ColorBlock cb = cardBtn.colors;
-            cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
-            cb.pressedColor = new Color(0.9f, 0.9f, 0.9f, 1f);
-            cardBtn.colors = cb;
+        if (pencilCircleRect != null)
+        {
+            PlaceFigmaRect(pencilCircleRect, 126f, active.rowY + 3f, 476f, 93f, 0f);
+        }
 
-            JournalEntry captured = entry;
-            cardBtn.onClick.AddListener(() => OnClueCardClicked(captured));
+        if (detailPolaroidImg != null)
+        {
+            Sprite pol = GetPolaroidSprite(active.id);
+            detailPolaroidImg.sprite = pol;
+            detailPolaroidImg.enabled = pol != null;
+            detailPolaroidImg.color = activeFound ? Color.white : new Color(0.55f, 0.52f, 0.46f, 0.45f);
+        }
 
-            VerticalLayoutGroup vlg = cardObj.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(14, 14, 10, 10);
-            vlg.spacing = 4;
-            vlg.childForceExpandWidth = true;
-            vlg.childForceExpandHeight = false;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
+        if (detailLockedOverlay != null)
+        {
+            detailLockedOverlay.SetActive(!activeFound);
+        }
 
-            ContentSizeFitter csf = cardObj.AddComponent<ContentSizeFitter>();
-            csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        if (detailStempelImg != null)
+        {
+            Sprite st = GetStempelSprite(active.id);
+            detailStempelImg.sprite = st;
+            detailStempelImg.enabled = st != null && activeFound;
+        }
 
-            string badge = GetEvidenceBadge(entry);
-            string slotTag = isSlotA ? "  <color=#FFD54F>[SLOT A]</color>" : (isSlotB ? "  <color=#FFD54F>[SLOT B]</color>" : "");
+        if (detailTitleText != null)
+        {
+            detailTitleText.text = active.detailTitle;
+            detailTitleText.color = activeFound ? ColInkDark : ColInkMuted;
+        }
 
-            TextMeshProUGUI titleTmp = CreateTMP("Title", cardObj.transform, font, 16f, FontStyles.Bold, Color.white);
-            titleTmp.text = $"{i + 1}. {entry.clueName}  {badge}{slotTag}";
-            titleTmp.enableWordWrapping = true;
+        if (detailFieldNoteText != null)
+        {
+            detailFieldNoteText.text = activeFound ? active.fieldNote : active.lockedHint;
+            detailFieldNoteText.color = activeFound ? ColInkDark : ColInkMuted;
+        }
 
-            string shortLog = entry.observationLog;
-            if (!string.IsNullOrEmpty(shortLog) && shortLog.Length > 155)
+        if (detailNadiaBox != null && detailNadiaBodyText != null)
+        {
+            detailNadiaBox.SetActive(activeFound);
+            detailNadiaBodyText.text = active.nadiaQuote;
+        }
+    }
+
+    private void UpdateDeduksiTabUI()
+    {
+        if (deduksiRoot == null) return;
+
+        bool[] connected = new bool[]
+        {
+            hasDeducedCorporateFraud, // CLUE-01
+            hasDeducedFakeDisaster,   // CLUE-02
+            hasDeducedFakeDisaster,   // CLUE-03
+            hasDeducedCorporateFraud  // CLUE-04
+        };
+
+        for (int i = 0; i < 4; i++)
+        {
+            int catIdx = DeduksiCardToCatalogIndex(i);
+            bool found = discoveredClues[catIdx];
+            bool isSelected = selectedDeduksiCard == i;
+
+            if (dedCardImages[i] != null)
             {
-                shortLog = shortLog.Substring(0, 152) + "...";
+                dedCardImages[i].color = found ? Color.white : new Color(0.65f, 0.61f, 0.54f, 0.45f);
             }
 
-            TextMeshProUGUI logTmp = CreateTMP("Log", cardObj.transform, font, 13f, FontStyles.Italic, new Color(0.80f, 0.85f, 0.89f, 0.95f));
-            logTmp.text = $"{shortLog}  <color=#78909C>({entry.timestamp})</color>";
-            logTmp.enableWordWrapping = true;
+            if (dedCardOutlines[i] != null)
+            {
+                dedCardOutlines[i].enabled = isSelected;
+                dedCardOutlines[i].effectColor = ColRedAccent;
+            }
+
+            if (dedPinRects[i] != null)
+            {
+                dedPinRects[i].localScale = isSelected ? Vector3.one * 1.35f : Vector3.one;
+            }
+
+            if (dedConnectedBadges[i] != null)
+            {
+                dedConnectedBadges[i].SetActive(connected[i]);
+            }
+
+            if (dedLockedOverlays[i] != null)
+            {
+                dedLockedOverlays[i].SetActive(!found);
+            }
         }
 
-        LayoutRebuilder.ForceRebuildLayoutImmediate(clueCardsContainer);
-    }
+        if (benangFisikObj != null) benangFisikObj.SetActive(hasDeducedFakeDisaster);
+        if (benangDokumenObj != null) benangDokumenObj.SetActive(hasDeducedCorporateFraud);
 
-    private static string GetEvidenceBadge(JournalEntry entry)
-    {
-        if (entry == null) return "";
-        switch (entry.evidenceType)
+        // Kesimpulan 1 — Bukti Fisik Lapangan
+        if (concl1Bg != null)
         {
-            case ClueEvidenceType.PermitDocument:
-                return "<color=#FFCC80>[DOKUMEN]</color>";
-            case ClueEvidenceType.ManMadeEquipment:
-                return "<color=#EF9A9A>[FISIK / ALAT]</color>";
-            case ClueEvidenceType.NaturalEvidence:
-                return "<color=#A5D6A7>[ALAMI]</color>";
-            default:
-                return "<color=#90CAF9>[LOKASI]</color>";
-        }
-    }
+            concl1Bg.color = hasDeducedFakeDisaster ? ColCardCream : ColCardLocked;
+            if (concl1Rect != null) concl1Rect.localEulerAngles = new Vector3(0f, 0f, hasDeducedFakeDisaster ? 0.8f : 0f);
+            if (concl1EurekaObj != null) concl1EurekaObj.SetActive(hasDeducedFakeDisaster);
 
-    private void RefreshDeductionSlotsUI()
-    {
-        if (slotAText != null)
-        {
-            slotAText.text = selectedSlotA != null
-                ? $"<color=#FFD54F><b>SLOT A</b></color>\n{selectedSlotA.clueName}\n<size=11><color=#90A4AE>(Klik untuk lepas)</color></size>"
-                : "<color=#90A4AE><b>SLOT BUKTI A</b>\nKlik bukti di daftar kiri</color>";
-        }
-        if (slotABackground != null)
-        {
-            slotABackground.color = selectedSlotA != null
-                ? new Color(0.22f, 0.19f, 0.10f, 0.95f)
-                : new Color(0.08f, 0.10f, 0.13f, 0.90f);
-        }
-
-        if (slotBText != null)
-        {
-            slotBText.text = selectedSlotB != null
-                ? $"<color=#FFD54F><b>SLOT B</b></color>\n{selectedSlotB.clueName}\n<size=11><color=#90A4AE>(Klik untuk lepas)</color></size>"
-                : "<color=#90A4AE><b>SLOT BUKTI B</b>\nKlik bukti kedua di kiri</color>";
-        }
-        if (slotBBackground != null)
-        {
-            slotBBackground.color = selectedSlotB != null
-                ? new Color(0.22f, 0.19f, 0.10f, 0.95f)
-                : new Color(0.08f, 0.10f, 0.13f, 0.90f);
-        }
-
-        bool ready = selectedSlotA != null && selectedSlotB != null;
-        if (combineButton != null) combineButton.interactable = ready;
-        if (combineButtonImage != null)
-        {
-            combineButtonImage.color = ready
-                ? new Color(0.76f, 0.56f, 0.14f, 0.96f)
-                : new Color(0.18f, 0.21f, 0.25f, 0.75f);
-        }
-        if (combineButtonText != null)
-        {
-            combineButtonText.color = ready ? new Color(0.07f, 0.08f, 0.09f, 1f) : new Color(0.6f, 0.65f, 0.7f, 0.85f);
-        }
-    }
-
-    private void RefreshConclusionsUI()
-    {
-        if (conclusion1TitleText != null && conclusion1BodyText != null && conclusion1Bg != null)
-        {
             if (hasDeducedFakeDisaster)
             {
-                conclusion1Bg.color = new Color(0.10f, 0.22f, 0.15f, 0.95f);
-                conclusion1TitleText.text = "<color=#81C784>[TERBUKA]</color> <b>Kesimpulan 1: Alibi Bencana Alam Palsu</b>";
-                conclusion1BodyText.text = "Tunggul kayu eboni bekas gergaji mesin + catatan operasi gelap ekskavator jam 23.00–04.00 membuktikan pembalakan liar terencana.";
-                conclusion1BodyText.color = new Color(0.88f, 0.96f, 0.90f, 1f);
+                concl1TopText.text = "✓ hasPhysicalClue = true";
+                concl1TopText.color = ColGreenVerify;
+                concl1TitleText.text = "Alibi Bencana Alam Palsu (Pembalakan Liar Terencana)";
+                concl1TitleText.gameObject.SetActive(true);
+                concl1BodyText.text = "Potongan rata 90° gergaji mesin pada tunggul eboni dan operasi ekskavator tanpa pelat pukul 23.00–04.00 membuktikan pembukaan hutan dilakukan secara sistematis.";
+                concl1BodyText.color = ColInkMuted;
             }
             else
             {
-                conclusion1Bg.color = new Color(0.09f, 0.11f, 0.14f, 0.90f);
-                conclusion1TitleText.text = "<color=#90A4AE>[TERKUNCI]</color> <b>Kesimpulan 1: Pola Pembalakan Fisik</b>";
-                conclusion1BodyText.text = "Gabungkan [Tunggul Bekas Gergaji Mesin] + [Buku Log Kerja Ekskavator] untuk membongkar alibi bencana alam.";
-                conclusion1BodyText.color = new Color(0.68f, 0.73f, 0.78f, 0.9f);
+                concl1TopText.text = "Kesimpulan 1 — Bukti Fisik Lapangan";
+                concl1TopText.color = ColInkMuted;
+                concl1TitleText.gameObject.SetActive(false);
+                concl1BodyText.text = "Hubungkan [CLUE-02 Tunggul Eboni] + [CLUE-03 Log Ekskavator] untuk membantah alibi bencana alam...";
+                concl1BodyText.color = ColInkMuted;
             }
         }
 
-        if (conclusion2TitleText != null && conclusion2BodyText != null && conclusion2Bg != null)
+        // Kesimpulan 2 — Bukti Batas & Legalitas
+        if (concl2Bg != null)
         {
+            concl2Bg.color = hasDeducedCorporateFraud ? ColCardCream : ColCardLocked;
+            if (concl2Rect != null) concl2Rect.localEulerAngles = new Vector3(0f, 0f, hasDeducedCorporateFraud ? -0.7f : 0f);
+            if (concl2EurekaObj != null) concl2EurekaObj.SetActive(hasDeducedCorporateFraud);
+
             if (hasDeducedCorporateFraud)
             {
-                conclusion2Bg.color = new Color(0.10f, 0.22f, 0.15f, 0.95f);
-                conclusion2TitleText.text = "<color=#81C784>[TERBUKA]</color> <b>Kesimpulan 2: Kejahatan Korporasi & Manipulasi Izin</b>";
-                conclusion2BodyText.text = "Papan batas Hutan Lindung Negara disamarkan sementara surat izin kedaluwarsa 2021 menggeser koordinat ilegal ke kawasan lindung.";
-                conclusion2BodyText.color = new Color(0.88f, 0.96f, 0.90f, 1f);
+                concl2TopText.text = "✓ hasDocumentClue = true";
+                concl2TopText.color = ColGreenVerify;
+                concl2TitleText.text = "Kejahatan Korporasi & Manipulasi Izin Konsesi";
+                concl2TitleText.gameObject.SetActive(true);
+                concl2BodyText.text = "Stempel dinas yang mati sejak Oktober 2021 dan penggeseran koordinat menembus papan batas Hutan Lindung Negara membuktikan manipulasi konsesi (71% deforestasi — STADI 2025).";
+                concl2BodyText.color = ColInkMuted;
             }
             else
             {
-                conclusion2Bg.color = new Color(0.09f, 0.11f, 0.14f, 0.90f);
-                conclusion2TitleText.text = "<color=#90A4AE>[TERKUNCI]</color> <b>Kesimpulan 2: Legalitas & Batas Kawasan</b>";
-                conclusion2BodyText.text = "Gabungkan [Papan Batas Hutan Lindung] + [Surat Izin Konsesi Palsu] untuk membongkar manipulasi konsesi.";
-                conclusion2BodyText.color = new Color(0.68f, 0.73f, 0.78f, 0.9f);
+                concl2TopText.text = "Kesimpulan 2 — Bukti Batas & Legalitas";
+                concl2TopText.color = ColInkMuted;
+                concl2TitleText.gameObject.SetActive(false);
+                concl2BodyText.text = "Hubungkan [CLUE-01 Papan Batas] + [CLUE-04 Izin Kedaluwarsa 2021] untuk membongkar manipulasi konsesi...";
+                concl2BodyText.color = ColInkMuted;
+            }
+        }
+
+        // Status Konfrontasi Pak Hendra (Zona 4)
+        int dedCount = (hasDeducedFakeDisaster ? 1 : 0) + (hasDeducedCorporateFraud ? 1 : 0);
+        if (dedCountText != null) dedCountText.text = $"{dedCount}/2 Deduksi";
+
+        if (confrontHeadlineText != null && confrontBodyText != null)
+        {
+            if (hasDeducedFakeDisaster && hasDeducedCorporateFraud)
+            {
+                confrontHeadlineText.text = "2/2 Bukti Lengkap — SIAP KONFRONTASI! (Good Ending)";
+                confrontHeadlineText.color = ColGreenVerify;
+                confrontBodyText.text = "Pak Hendra tak bisa mengelak. Polisi kehutanan menyegel lokasi, menyita alat berat, dan program restorasi Hutan Lindung Rano-Tawa dimulai.";
+            }
+            else if (hasDeducedFakeDisaster)
+            {
+                confrontHeadlineText.text = "1/2 Hanya Bukti Fisik — Neutral Ending (Opsi Gertak)";
+                confrontHeadlineText.color = ColAmberStatus;
+                confrontBodyText.text = "Kamu bisa menggertak Pak Hendra soal nomor rangka ekskavator & limbah solar, namun tanpa bukti izin aktor utama lolos.";
+            }
+            else if (hasDeducedCorporateFraud)
+            {
+                confrontHeadlineText.text = "1/2 Hanya Bukti Dokumen — Neutral Ending";
+                confrontHeadlineText.color = ColAmberStatus;
+                confrontBodyText.text = "Operasi dihentikan sementara karena izin mati 2021, namun tanpa bukti fisik lapangan tuntutan pidana gagal dilanjutkan.";
+            }
+            else
+            {
+                confrontHeadlineText.text = "0/2 Tanpa Bukti — Bad Ending (Bencana Terabaikan)";
+                confrontHeadlineText.color = ColRedAccent;
+                confrontBodyText.text = "Investigasi gagal total. Pak Hendra akan mengusirmu dan pembalakan liar terus menghancurkan Hutan Lindung Rano-Tawa.";
             }
         }
     }
 
-    private void SetFeedbackMessage(string msg, Color color)
+    private Sprite GetPolaroidSprite(ClueSlotId id)
     {
-        if (deductionFeedbackText != null)
+        if (assetBank == null) return null;
+        switch (id)
         {
-            deductionFeedbackText.text = msg;
-            deductionFeedbackText.color = color;
+            case ClueSlotId.Clue01_BoundarySign: return assetBank.polaroidClue01;
+            case ClueSlotId.Pembanding_NaturalLog: return assetBank.polaroidPembanding;
+            case ClueSlotId.Clue02_EbonyStump: return assetBank.polaroidClue02;
+            case ClueSlotId.Clue03_ExcavatorLogbook: return assetBank.polaroidClue03;
+            case ClueSlotId.Clue04_PermitDocument: return assetBank.polaroidClue04;
+            default: return null;
+        }
+    }
+
+    private Sprite GetStempelSprite(ClueSlotId id)
+    {
+        if (assetBank == null) return null;
+        switch (id)
+        {
+            case ClueSlotId.Clue01_BoundarySign: return assetBank.stempelClue01;
+            case ClueSlotId.Pembanding_NaturalLog: return assetBank.stempelPembanding;
+            case ClueSlotId.Clue02_EbonyStump: return assetBank.stempelClue02;
+            case ClueSlotId.Clue03_ExcavatorLogbook: return assetBank.stempelClue03;
+            case ClueSlotId.Clue04_PermitDocument: return assetBank.stempelClue04;
+            default: return null;
+        }
+    }
+
+    private Sprite GetDeduksiCardSprite(int index)
+    {
+        if (assetBank == null) return null;
+        switch (index)
+        {
+            case 0: return assetBank.kartuClue01;
+            case 1: return assetBank.kartuClue02;
+            case 2: return assetBank.kartuClue03;
+            case 3: return assetBank.kartuClue04;
+            default: return null;
         }
     }
 
@@ -709,15 +892,31 @@ public class JournalManager : MonoBehaviour
         }
     }
 
-    private TMP_FontAsset ResolveFont()
+    private void ResolveAssetsAndFonts()
     {
-        if (cachedFont != null) return cachedFont;
-        if (RadioDialogueManager.Instance != null && RadioDialogueManager.Instance.CustomFont != null)
+        if (assetBank == null)
         {
-            cachedFont = RadioDialogueManager.Instance.CustomFont;
-            return cachedFont;
+            assetBank = JournalUIAssetBank.LoadRuntimeBank();
         }
-        return TMP_Settings.defaultFontAsset;
+
+        if (assetBank != null)
+        {
+            if (fontTypewriter == null) fontTypewriter = assetBank.typewriterFont;
+            if (fontHandwriting == null) fontHandwriting = assetBank.handwritingFont;
+        }
+
+        if (fontTypewriter == null && RadioDialogueManager.Instance != null)
+        {
+            fontTypewriter = RadioDialogueManager.Instance.CustomFont;
+        }
+        if (fontHandwriting == null && RadioDialogueManager.Instance != null)
+        {
+            fontHandwriting = RadioDialogueManager.Instance.MonologueFont != null
+                ? RadioDialogueManager.Instance.MonologueFont
+                : RadioDialogueManager.Instance.CustomFont;
+        }
+        if (fontTypewriter == null) fontTypewriter = TMP_Settings.defaultFontAsset;
+        if (fontHandwriting == null) fontHandwriting = fontTypewriter;
     }
 
     private static void EnsureEventSystemExists()
@@ -736,18 +935,19 @@ public class JournalManager : MonoBehaviour
         if (journalPanel != null) return;
 
         EnsureEventSystemExists();
-        TMP_FontAsset font = ResolveFont();
+        ResolveAssetsAndFonts();
 
         GameObject canvasObj = new GameObject("JournalCanvas");
         Canvas canvas = canvasObj.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 95;
 
+        // Reference 1600x900 Match Height agar buku 1440x900 muat utuh proporsional di 16:9 maupun 16:10
         CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.referenceResolution = new Vector2(1600f, 900f);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.matchWidthOrHeight = 1f;
 
         canvasObj.AddComponent<GraphicRaycaster>();
         journalCanvas = canvasObj;
@@ -759,412 +959,545 @@ public class JournalManager : MonoBehaviour
         hudRect.anchorMin = new Vector2(1f, 1f);
         hudRect.anchorMax = new Vector2(1f, 1f);
         hudRect.pivot = new Vector2(1f, 1f);
-        hudRect.anchoredPosition = new Vector2(-28f, -24f);
-        hudRect.sizeDelta = new Vector2(400f, 34f);
+        hudRect.anchoredPosition = new Vector2(-24f, -20f);
+        hudRect.sizeDelta = new Vector2(390f, 30f);
 
         Image hudBg = hudHintRoot.AddComponent<Image>();
-        hudBg.color = new Color(0.05f, 0.07f, 0.09f, 0.58f);
+        hudBg.color = new Color(0.13f, 0.12f, 0.09f, 0.72f);
         hudBg.raycastTarget = false;
 
-        hudHintText = CreateTMP("HudText", hudHintRoot.transform, font, 14f, FontStyles.Normal, new Color(0.92f, 0.90f, 0.80f, 0.92f));
+        hudHintText = CreateTMP("HudText", hudHintRoot.transform, fontTypewriter, 12.5f, FontStyles.Normal, ColBtnTextLight);
         hudHintText.alignment = TextAlignmentOptions.Center;
         hudHintText.raycastTarget = false;
-        StretchFill(hudHintText.rectTransform, 10f, 4f);
+        StretchFill(hudHintText.rectTransform, 8f, 2f);
 
-        // 2. Toast Notifikasi Bukti Tercatat (Tepat di bawah HUD Hint)
+        // 2. Toast Notifikasi Bukti Tercatat
         toastRoot = new GameObject("EvidenceToast");
         toastRoot.transform.SetParent(canvasObj.transform, false);
         RectTransform toastRect = toastRoot.AddComponent<RectTransform>();
         toastRect.anchorMin = new Vector2(1f, 1f);
         toastRect.anchorMax = new Vector2(1f, 1f);
         toastRect.pivot = new Vector2(1f, 1f);
-        toastRect.anchoredPosition = new Vector2(-28f, -66f);
-        toastRect.sizeDelta = new Vector2(540f, 40f);
+        toastRect.anchoredPosition = new Vector2(-24f, -56f);
+        toastRect.sizeDelta = new Vector2(450f, 34f);
 
         Image toastBg = toastRoot.AddComponent<Image>();
-        toastBg.color = new Color(0.12f, 0.19f, 0.13f, 0.92f);
+        toastBg.color = ColCardCream;
         toastBg.raycastTarget = false;
 
         Outline toastOutline = toastRoot.AddComponent<Outline>();
-        toastOutline.effectColor = new Color(0.55f, 0.90f, 0.62f, 0.7f);
-        toastOutline.effectDistance = new Vector2(1f, -1f);
+        toastOutline.effectColor = ColRedAccent;
+        toastOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
         toastCanvasGroup = toastRoot.AddComponent<CanvasGroup>();
         toastCanvasGroup.blocksRaycasts = false;
 
-        toastText = CreateTMP("ToastText", toastRoot.transform, font, 14f, FontStyles.Bold, new Color(0.90f, 0.98f, 0.91f, 1f));
+        toastText = CreateTMP("ToastText", toastRoot.transform, fontTypewriter, 12.5f, FontStyles.Bold, ColInkDark);
         toastText.alignment = TextAlignmentOptions.Center;
         toastText.raycastTarget = false;
-        StretchFill(toastText.rectTransform, 12f, 4f);
+        StretchFill(toastText.rectTransform, 10f, 2f);
         toastRoot.SetActive(false);
 
-        // 3. Fullscreen Dim Backdrop + Journal Container
+        // 3. Fullscreen Olive-Forest Desk Backdrop
         journalPanel = new GameObject("JournalPanel");
         journalPanel.transform.SetParent(canvasObj.transform, false);
-        RectTransform rootRect = journalPanel.AddComponent<RectTransform>();
-        StretchFill(rootRect, 0f, 0f);
+        StretchFill(journalPanel.AddComponent<RectTransform>(), 0f, 0f);
         Image backdropImg = journalPanel.AddComponent<Image>();
-        backdropImg.color = new Color(0.02f, 0.03f, 0.04f, 0.76f);
+        backdropImg.color = ColBackdrop;
 
-        GameObject windowObj = new GameObject("JournalWindow");
-        windowObj.transform.SetParent(journalPanel.transform, false);
-        RectTransform winRect = windowObj.AddComponent<RectTransform>();
-        winRect.anchorMin = new Vector2(0.055f, 0.06f);
-        winRect.anchorMax = new Vector2(0.945f, 0.94f);
-        winRect.offsetMin = Vector2.zero;
-        winRect.offsetMax = Vector2.zero;
+        // 4. Centered 1440x900 Book Stage (exact Figma coordinate frame!)
+        GameObject bookStage = new GameObject("BookStage_1440x900");
+        bookStage.transform.SetParent(journalPanel.transform, false);
+        RectTransform stageRect = bookStage.AddComponent<RectTransform>();
+        stageRect.anchorMin = new Vector2(0.5f, 0.5f);
+        stageRect.anchorMax = new Vector2(0.5f, 0.5f);
+        stageRect.pivot = new Vector2(0.5f, 0.5f);
+        stageRect.anchoredPosition = Vector2.zero;
+        stageRect.sizeDelta = new Vector2(1440f, 900f);
 
-        Image winBg = windowObj.AddComponent<Image>();
-        winBg.color = new Color(0.06f, 0.08f, 0.10f, 0.97f);
+        // Base Open Book Artwork from Figma
+        GameObject bookImgObj = new GameObject("Buku_Jurnal");
+        bookImgObj.transform.SetParent(bookStage.transform, false);
+        StretchFill(bookImgObj.AddComponent<RectTransform>(), 0f, 0f);
+        Image bookImg = bookImgObj.AddComponent<Image>();
+        if (assetBank != null && assetBank.bukuJurnal != null)
+        {
+            bookImg.sprite = assetBank.bukuJurnal;
+            bookImg.color = Color.white;
+        }
+        else
+        {
+            bookImg.color = ColTabActive;
+        }
+        bookImg.raycastTarget = false;
 
-        Outline winOutline = windowObj.AddComponent<Outline>();
-        winOutline.effectColor = new Color(0.85f, 0.72f, 0.38f, 0.38f);
-        winOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        // Bookmark Tabs (Right edge of book: x=1346)
+        tabBuktiBg = CreateBookmarkTab(bookStage.transform, "Tab_Bukti", "Bukti", 1346f, 154f, () => SwitchTab(JournalTab.Bukti));
+        tabDeduksiBg = CreateBookmarkTab(bookStage.transform, "Tab_Deduksi", "Deduksi", 1346f, 294f, () => SwitchTab(JournalTab.Deduksi));
 
-        // Header Bar
-        GameObject headerObj = new GameObject("HeaderBar");
-        headerObj.transform.SetParent(windowObj.transform, false);
-        RectTransform hRect = headerObj.AddComponent<RectTransform>();
-        hRect.anchorMin = new Vector2(0f, 0.90f);
-        hRect.anchorMax = new Vector2(1f, 1f);
-        hRect.offsetMin = Vector2.zero;
-        hRect.offsetMax = Vector2.zero;
-        Image hBg = headerObj.AddComponent<Image>();
-        hBg.color = new Color(0.09f, 0.11f, 0.14f, 0.98f);
+        // Subtle Close Button above top-right cover edge
+        GameObject closeObj = new GameObject("CloseButton");
+        closeObj.transform.SetParent(bookStage.transform, false);
+        PlaceFigmaRect(closeObj.AddComponent<RectTransform>(), 1208f, 6f, 165f, 28f, 0f);
+        Image closeBg = closeObj.AddComponent<Image>();
+        closeBg.color = new Color(0.23f, 0.165f, 0.11f, 0.92f);
+        Button closeBtn = closeObj.AddComponent<Button>();
+        closeBtn.onClick.AddListener(CloseJournal);
+        TextMeshProUGUI closeTmp = CreateTMP("Label", closeObj.transform, fontTypewriter, 12f, FontStyles.Bold, ColBtnTextLight);
+        closeTmp.text = "[Tab / J] Tutup";
+        closeTmp.alignment = TextAlignmentOptions.Center;
+        StretchFill(closeTmp.rectTransform, 4f, 0f);
 
-        TextMeshProUGUI titleTmp = CreateTMP("Title", headerObj.transform, font, 26f, FontStyles.Bold, new Color(0.96f, 0.85f, 0.52f, 1f));
-        titleTmp.text = "JURNAL INVESTIGASI & MEJA DEDUKSI — PRANAN";
-        titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
-        RectTransform titleRect = titleTmp.rectTransform;
-        titleRect.anchorMin = new Vector2(0.025f, 0f);
-        titleRect.anchorMax = new Vector2(0.75f, 1f);
-        titleRect.offsetMin = Vector2.zero;
-        titleRect.offsetMax = Vector2.zero;
-
-        // Top-Right Close Button inside Header
-        GameObject closeBtnObj = new GameObject("CloseButton");
-        closeBtnObj.transform.SetParent(headerObj.transform, false);
-        RectTransform cbRect = closeBtnObj.AddComponent<RectTransform>();
-        cbRect.anchorMin = new Vector2(0.80f, 0.18f);
-        cbRect.anchorMax = new Vector2(0.975f, 0.82f);
-        cbRect.offsetMin = Vector2.zero;
-        cbRect.offsetMax = Vector2.zero;
-        Image cbImg = closeBtnObj.AddComponent<Image>();
-        cbImg.color = new Color(0.20f, 0.24f, 0.29f, 0.95f);
-        closeButton = closeBtnObj.AddComponent<Button>();
-        closeButton.onClick.AddListener(CloseJournal);
-
-        TextMeshProUGUI cbTmp = CreateTMP("CloseLabel", closeBtnObj.transform, font, 16f, FontStyles.Bold, Color.white);
-        cbTmp.text = "[Tab / J / Q] Tutup";
-        cbTmp.alignment = TextAlignmentOptions.Center;
-        StretchFill(cbTmp.rectTransform, 6f, 2f);
-
-        // Status Summary Strip
-        GameObject summaryBar = new GameObject("SummaryStrip");
-        summaryBar.transform.SetParent(windowObj.transform, false);
-        RectTransform sbRect = summaryBar.AddComponent<RectTransform>();
-        sbRect.anchorMin = new Vector2(0.025f, 0.835f);
-        sbRect.anchorMax = new Vector2(0.975f, 0.892f);
-        sbRect.offsetMin = Vector2.zero;
-        sbRect.offsetMax = Vector2.zero;
-        Image sbImg = summaryBar.AddComponent<Image>();
-        sbImg.color = new Color(0.08f, 0.10f, 0.13f, 0.92f);
-
-        statusSummaryText = CreateTMP("SummaryText", summaryBar.transform, font, 15.5f, FontStyles.Bold, Color.white);
-        statusSummaryText.alignment = TextAlignmentOptions.MidlineLeft;
-        StretchFill(statusSummaryText.rectTransform, 16f, 4f);
-
-        // ============================================================
-        // LEFT COLUMN: DAFTAR BARANG BUKTI (SCROLLABLE CLICKABLE CARDS)
-        // ============================================================
-        GameObject leftPanel = new GameObject("LeftEvidenceColumn");
-        leftPanel.transform.SetParent(windowObj.transform, false);
-        RectTransform lpRect = leftPanel.AddComponent<RectTransform>();
-        lpRect.anchorMin = new Vector2(0.025f, 0.035f);
-        lpRect.anchorMax = new Vector2(0.475f, 0.818f);
-        lpRect.offsetMin = Vector2.zero;
-        lpRect.offsetMax = Vector2.zero;
-        Image lpImg = leftPanel.AddComponent<Image>();
-        lpImg.color = new Color(0.075f, 0.095f, 0.12f, 0.92f);
-
-        TextMeshProUGUI leftHeader = CreateTMP("LeftHeader", leftPanel.transform, font, 18f, FontStyles.Bold, new Color(0.95f, 0.85f, 0.55f, 1f));
-        leftHeader.text = "BARANG BUKTI TERCATAT (KLIK UNTUK PILIH)";
-        leftHeader.alignment = TextAlignmentOptions.MidlineLeft;
-        RectTransform lhRect = leftHeader.rectTransform;
-        lhRect.anchorMin = new Vector2(0.03f, 0.91f);
-        lhRect.anchorMax = new Vector2(0.97f, 0.99f);
-        lhRect.offsetMin = Vector2.zero;
-        lhRect.offsetMax = Vector2.zero;
-
-        // ScrollRect for Clue Cards
-        GameObject scrollObj = new GameObject("EvidenceScrollView");
-        scrollObj.transform.SetParent(leftPanel.transform, false);
-        RectTransform scRect = scrollObj.AddComponent<RectTransform>();
-        scRect.anchorMin = new Vector2(0.025f, 0.025f);
-        scRect.anchorMax = new Vector2(0.975f, 0.90f);
-        scRect.offsetMin = Vector2.zero;
-        scRect.offsetMax = Vector2.zero;
-
-        ScrollRect scrollRect = scrollObj.AddComponent<ScrollRect>();
-        scrollRect.horizontal = false;
-        scrollRect.vertical = true;
-        scrollRect.movementType = ScrollRect.MovementType.Clamped;
-        scrollRect.scrollSensitivity = 28f;
-
-        GameObject viewportObj = new GameObject("Viewport");
-        viewportObj.transform.SetParent(scrollObj.transform, false);
-        RectTransform vpRect = viewportObj.AddComponent<RectTransform>();
-        StretchFill(vpRect, 0f, 0f);
-        Image vpImg = viewportObj.AddComponent<Image>();
-        vpImg.color = new Color(0f, 0f, 0f, 0.01f);
-        Mask vpMask = viewportObj.AddComponent<Mask>();
-        vpMask.showMaskGraphic = false;
-
-        GameObject contentObj = new GameObject("Content");
-        contentObj.transform.SetParent(viewportObj.transform, false);
-        clueCardsContainer = contentObj.AddComponent<RectTransform>();
-        clueCardsContainer.anchorMin = new Vector2(0f, 1f);
-        clueCardsContainer.anchorMax = new Vector2(1f, 1f);
-        clueCardsContainer.pivot = new Vector2(0.5f, 1f);
-        clueCardsContainer.anchoredPosition = Vector2.zero;
-        clueCardsContainer.sizeDelta = new Vector2(0f, 0f);
-
-        VerticalLayoutGroup contentVlg = contentObj.AddComponent<VerticalLayoutGroup>();
-        contentVlg.spacing = 10f;
-        contentVlg.padding = new RectOffset(4, 4, 4, 12);
-        contentVlg.childForceExpandWidth = true;
-        contentVlg.childForceExpandHeight = false;
-        contentVlg.childControlWidth = true;
-        contentVlg.childControlHeight = true;
-
-        ContentSizeFitter contentCsf = contentObj.AddComponent<ContentSizeFitter>();
-        contentCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-        contentCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        scrollRect.viewport = vpRect;
-        scrollRect.content = clueCardsContainer;
-
-        emptyCluesText = CreateTMP("EmptyCluesText", viewportObj.transform, font, 16f, FontStyles.Italic, new Color(0.68f, 0.74f, 0.80f, 0.9f));
-        emptyCluesText.text =
-            "Belum ada barang bukti yang tercatat.\n\n" +
-            "Jelajahi Hutan Lindung Rano Towa dan periksa:\n" +
-            "• Papan Batas Hutan Lindung\n" +
-            "• Pohon Tumbang Alami\n" +
-            "• Tunggul Kayu Eboni\n" +
-            "• Buku Log Kerja Ekskavator\n" +
-            "• Surat Izin Konsesi Palsu";
-        emptyCluesText.alignment = TextAlignmentOptions.TopLeft;
-        emptyCluesText.enableWordWrapping = true;
-        StretchFill(emptyCluesText.rectTransform, 14f, 14f);
-
-        // ============================================================
-        // RIGHT COLUMN: MEJA DEDUKSI (EUREKA MOMENT) + ARSIP STADI 2025
-        // ============================================================
-        GameObject rightPanel = new GameObject("RightDeductionColumn");
-        rightPanel.transform.SetParent(windowObj.transform, false);
-        RectTransform rpRect = rightPanel.AddComponent<RectTransform>();
-        rpRect.anchorMin = new Vector2(0.495f, 0.035f);
-        rpRect.anchorMax = new Vector2(0.975f, 0.818f);
-        rpRect.offsetMin = Vector2.zero;
-        rpRect.offsetMax = Vector2.zero;
-        Image rpImg = rightPanel.AddComponent<Image>();
-        rpImg.color = new Color(0.075f, 0.095f, 0.12f, 0.92f);
-
-        TextMeshProUGUI rightHeader = CreateTMP("RightHeader", rightPanel.transform, font, 18f, FontStyles.Bold, new Color(0.95f, 0.85f, 0.55f, 1f));
-        rightHeader.text = "MEJA DEDUKSI (HUBUNGKAN 2 BUKTI)";
-        rightHeader.alignment = TextAlignmentOptions.MidlineLeft;
-        RectTransform rhRect = rightHeader.rectTransform;
-        rhRect.anchorMin = new Vector2(0.03f, 0.91f);
-        rhRect.anchorMax = new Vector2(0.97f, 0.99f);
-        rhRect.offsetMin = Vector2.zero;
-        rhRect.offsetMax = Vector2.zero;
-
-        // Slot A + "+" + Slot B
-        GameObject slotAObj = CreateSlotButton("SlotA", rightPanel.transform, new Vector2(0.03f, 0.72f), new Vector2(0.46f, 0.895f), font, out slotABackground, out slotAText);
-        slotAObj.GetComponent<Button>().onClick.AddListener(ClearSlotA);
-
-        TextMeshProUGUI plusTmp = CreateTMP("PlusSymbol", rightPanel.transform, font, 32f, FontStyles.Bold, new Color(0.95f, 0.82f, 0.35f, 1f));
-        plusTmp.text = "+";
-        plusTmp.alignment = TextAlignmentOptions.Center;
-        RectTransform plusRect = plusTmp.rectTransform;
-        plusRect.anchorMin = new Vector2(0.46f, 0.72f);
-        plusRect.anchorMax = new Vector2(0.54f, 0.895f);
-        plusRect.offsetMin = Vector2.zero;
-        plusRect.offsetMax = Vector2.zero;
-
-        GameObject slotBObj = CreateSlotButton("SlotB", rightPanel.transform, new Vector2(0.54f, 0.72f), new Vector2(0.97f, 0.895f), font, out slotBBackground, out slotBText);
-        slotBObj.GetComponent<Button>().onClick.AddListener(ClearSlotB);
-
-        // Action Buttons Row (HUBUNGKAN BUKTI + RESET)
-        GameObject combineObj = new GameObject("CombineButton");
-        combineObj.transform.SetParent(rightPanel.transform, false);
-        RectTransform combRect = combineObj.AddComponent<RectTransform>();
-        combRect.anchorMin = new Vector2(0.03f, 0.635f);
-        combRect.anchorMax = new Vector2(0.73f, 0.702f);
-        combRect.offsetMin = Vector2.zero;
-        combRect.offsetMax = Vector2.zero;
-        combineButtonImage = combineObj.AddComponent<Image>();
-        combineButtonImage.color = new Color(0.76f, 0.56f, 0.14f, 0.96f);
-        combineButton = combineObj.AddComponent<Button>();
-        combineButton.onClick.AddListener(TryCombineSelectedClues);
-
-        combineButtonText = CreateTMP("CombineLabel", combineObj.transform, font, 16f, FontStyles.Bold, new Color(0.07f, 0.08f, 0.09f, 1f));
-        combineButtonText.text = "HUBUNGKAN BUKTI (DEDUKSI)";
-        combineButtonText.alignment = TextAlignmentOptions.Center;
-        StretchFill(combineButtonText.rectTransform, 6f, 2f);
-
-        GameObject resetObj = new GameObject("ResetButton");
-        resetObj.transform.SetParent(rightPanel.transform, false);
-        RectTransform rstRect = resetObj.AddComponent<RectTransform>();
-        rstRect.anchorMin = new Vector2(0.75f, 0.635f);
-        rstRect.anchorMax = new Vector2(0.97f, 0.702f);
-        rstRect.offsetMin = Vector2.zero;
-        rstRect.offsetMax = Vector2.zero;
-        Image rstImg = resetObj.AddComponent<Image>();
-        rstImg.color = new Color(0.18f, 0.22f, 0.27f, 0.95f);
-        Button rstBtn = resetObj.AddComponent<Button>();
-        rstBtn.onClick.AddListener(ResetDeductionSelection);
-
-        TextMeshProUGUI rstTmp = CreateTMP("ResetLabel", resetObj.transform, font, 15f, FontStyles.Bold, Color.white);
-        rstTmp.text = "RESET";
-        rstTmp.alignment = TextAlignmentOptions.Center;
-        StretchFill(rstTmp.rectTransform, 4f, 2f);
-
-        // Feedback Banner
-        GameObject fbBox = new GameObject("FeedbackBox");
-        fbBox.transform.SetParent(rightPanel.transform, false);
-        RectTransform fbRect = fbBox.AddComponent<RectTransform>();
-        fbRect.anchorMin = new Vector2(0.03f, 0.52f);
-        fbRect.anchorMax = new Vector2(0.97f, 0.622f);
-        fbRect.offsetMin = Vector2.zero;
-        fbRect.offsetMax = Vector2.zero;
-        Image fbImg = fbBox.AddComponent<Image>();
-        fbImg.color = new Color(0.05f, 0.07f, 0.09f, 0.90f);
-
-        deductionFeedbackText = CreateTMP("FeedbackText", fbBox.transform, font, 14f, FontStyles.Normal, new Color(0.78f, 0.84f, 0.90f, 0.95f));
-        deductionFeedbackText.text = "Pilih 2 barang bukti di sebelah kiri, lalu klik 'HUBUNGKAN BUKTI' untuk membuka kesimpulan (Eureka Moment).";
-        deductionFeedbackText.alignment = TextAlignmentOptions.MidlineLeft;
-        deductionFeedbackText.enableWordWrapping = true;
-        StretchFill(deductionFeedbackText.rectTransform, 14f, 6f);
-
-        // Conclusion Card 1
-        CreateConclusionCard(
-            "Conclusion1",
-            rightPanel.transform,
-            new Vector2(0.03f, 0.37f),
-            new Vector2(0.97f, 0.505f),
-            font,
-            out conclusion1Bg,
-            out conclusion1TitleText,
-            out conclusion1BodyText
-        );
-
-        // Conclusion Card 2
-        CreateConclusionCard(
-            "Conclusion2",
-            rightPanel.transform,
-            new Vector2(0.03f, 0.22f),
-            new Vector2(0.97f, 0.355f),
-            font,
-            out conclusion2Bg,
-            out conclusion2TitleText,
-            out conclusion2BodyText
-        );
-
-        // Compact STADI 2025 Educational Box (Bottom of Right Column)
-        GameObject stadiBox = new GameObject("StadiSection");
-        stadiBox.transform.SetParent(rightPanel.transform, false);
-        RectTransform stRect = stadiBox.AddComponent<RectTransform>();
-        stRect.anchorMin = new Vector2(0.03f, 0.025f);
-        stRect.anchorMax = new Vector2(0.97f, 0.205f);
-        stRect.offsetMin = Vector2.zero;
-        stRect.offsetMax = Vector2.zero;
-        Image stImg = stadiBox.AddComponent<Image>();
-        stImg.color = new Color(0.06f, 0.08f, 0.10f, 0.92f);
-
-        stadiEducationalText = CreateTMP("StadiText", stadiBox.transform, font, 12.5f, FontStyles.Normal, new Color(0.82f, 0.88f, 0.84f, 0.95f));
-        stadiEducationalText.alignment = TextAlignmentOptions.TopLeft;
-        stadiEducationalText.enableWordWrapping = true;
-        StretchFill(stadiEducationalText.rectTransform, 12f, 8f);
+        // Build Tab 1 (Bukti) & Tab 2 (Deduksi)
+        BuildBuktiTab(bookStage.transform);
+        BuildDeduksiTab(bookStage.transform);
 
         UpdateJournalDisplay();
     }
 
-    private GameObject CreateSlotButton(
-        string name,
+    private Image CreateBookmarkTab(Transform parent, string objName, string label, float x, float y, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject tabObj = new GameObject(objName);
+        tabObj.transform.SetParent(parent, false);
+        PlaceFigmaRect(tabObj.AddComponent<RectTransform>(), x, y, 48f, 126f, 0f);
+        Image bg = tabObj.AddComponent<Image>();
+        bg.color = ColTabActive;
+
+        Button btn = tabObj.AddComponent<Button>();
+        btn.onClick.AddListener(onClick);
+
+        GameObject txtObj = new GameObject("Text");
+        txtObj.transform.SetParent(tabObj.transform, false);
+        RectTransform tr = txtObj.AddComponent<RectTransform>();
+        tr.anchorMin = new Vector2(0.5f, 0.5f);
+        tr.anchorMax = new Vector2(0.5f, 0.5f);
+        tr.pivot = new Vector2(0.5f, 0.5f);
+        tr.sizeDelta = new Vector2(110f, 36f);
+        tr.localEulerAngles = new Vector3(0f, 0f, -90f);
+
+        TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
+        tmp.font = fontTypewriter;
+        tmp.text = label;
+        tmp.fontSize = 15.5f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = ColInkDark;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false;
+
+        return bg;
+    }
+
+    private void BuildBuktiTab(Transform bookStage)
+    {
+        buktiRoot = new GameObject("TabContent_Bukti");
+        buktiRoot.transform.SetParent(bookStage, false);
+        StretchFill(buktiRoot.AddComponent<RectTransform>(), 0f, 0f);
+
+        // Left Page Header
+        TextMeshProUGUI subH = CreateTMP("SubHeader", buktiRoot.transform, fontTypewriter, 16f, FontStyles.Normal, ColInkMuted);
+        subH.text = "Catatan lapangan Rangga, Rano-Tawa";
+        PlaceFigmaRect(subH.rectTransform, 140f, 92f, 550f, 26f);
+
+        TextMeshProUGUI mainH = CreateTMP("MainHeader", buktiRoot.transform, fontTypewriter, 33f, FontStyles.Bold, ColInkDark);
+        mainH.text = "Daftar barang bukti";
+        PlaceFigmaRect(mainH.rectTransform, 140f, 128f, 560f, 48f);
+
+        // Hand-drawn Red Pencil Oval behind/around active row
+        GameObject ovalObj = new GameObject("Lingkaran_Pensil");
+        ovalObj.transform.SetParent(buktiRoot.transform, false);
+        pencilCircleRect = ovalObj.AddComponent<RectTransform>();
+        PlaceFigmaRect(pencilCircleRect, 126f, 221f, 476f, 93f);
+        Image ovalImg = ovalObj.AddComponent<Image>();
+        if (assetBank != null && assetBank.lingkaranPensil != null)
+        {
+            ovalImg.sprite = assetBank.lingkaranPensil;
+            ovalImg.preserveAspect = true;
+        }
+        else
+        {
+            ovalImg.color = new Color(0.588f, 0.161f, 0.110f, 0.25f);
+        }
+        ovalImg.raycastTarget = false;
+
+        // 5 Clickable Evidence Rows
+        for (int i = 0; i < ClueCatalog.Length; i++)
+        {
+            ClueSpec spec = ClueCatalog[i];
+            int capturedIdx = i;
+
+            GameObject rowObj = new GameObject($"Baris_{spec.id}");
+            rowObj.transform.SetParent(buktiRoot.transform, false);
+            PlaceFigmaRect(rowObj.AddComponent<RectTransform>(), 131f, spec.rowY, 549f, spec.rowHeight, spec.rowTiltDeg);
+
+            Image rowHit = rowObj.AddComponent<Image>();
+            rowHit.color = new Color(1f, 1f, 1f, 0f);
+            Button rowBtn = rowObj.AddComponent<Button>();
+            rowBtn.onClick.AddListener(() => SelectBuktiRow(capturedIdx));
+
+            TextMeshProUGUI tTitle = CreateTMP("Title", rowObj.transform, fontHandwriting, 20.5f, FontStyles.Bold, ColInkDark);
+            tTitle.alignment = TextAlignmentOptions.BottomLeft;
+            tTitle.enableWordWrapping = true;
+            tTitle.raycastTarget = false;
+            RectTransform ttR = tTitle.rectTransform;
+            ttR.anchorMin = new Vector2(0.02f, 0.44f);
+            ttR.anchorMax = new Vector2(0.98f, 0.92f);
+            ttR.offsetMin = Vector2.zero;
+            ttR.offsetMax = Vector2.zero;
+            buktiRowTitleTexts[i] = tTitle;
+
+            TextMeshProUGUI tZone = CreateTMP("Zone", rowObj.transform, fontHandwriting, 15f, FontStyles.Italic, ColInkMuted);
+            tZone.alignment = TextAlignmentOptions.TopLeft;
+            tZone.raycastTarget = false;
+            RectTransform tzR = tZone.rectTransform;
+            tzR.anchorMin = new Vector2(0.055f, 0.08f);
+            tzR.anchorMax = new Vector2(0.98f, 0.42f);
+            tzR.offsetMin = Vector2.zero;
+            tzR.offsetMax = Vector2.zero;
+            buktiRowZoneTexts[i] = tZone;
+        }
+
+        // Right Page: Polaroid Photo (794, 94, 471, 351)
+        GameObject polObj = new GameObject("Polaroid_Detail");
+        polObj.transform.SetParent(buktiRoot.transform, false);
+        PlaceFigmaRect(polObj.AddComponent<RectTransform>(), 794f, 94f, 471f, 351f);
+        detailPolaroidImg = polObj.AddComponent<Image>();
+        detailPolaroidImg.preserveAspect = true;
+        detailPolaroidImg.raycastTarget = false;
+
+        // Locked overlay inside Polaroid when clue hasn't been discovered in-world yet
+        detailLockedOverlay = new GameObject("LockedOverlay");
+        detailLockedOverlay.transform.SetParent(polObj.transform, false);
+        StretchFill(detailLockedOverlay.AddComponent<RectTransform>(), 28f, 32f);
+        Image lockBg = detailLockedOverlay.AddComponent<Image>();
+        lockBg.color = new Color(0.16f, 0.14f, 0.11f, 0.72f);
+        lockBg.raycastTarget = false;
+        TextMeshProUGUI lockTmp = CreateTMP("LockLabel", detailLockedOverlay.transform, fontTypewriter, 16f, FontStyles.Bold, ColBtnTextLight);
+        lockTmp.text = "BELUM DITEMUKAN\nDI LAPANGAN";
+        lockTmp.alignment = TextAlignmentOptions.Center;
+        StretchFill(lockTmp.rectTransform, 12f, 12f);
+
+        // Decorative overlays from Figma: Selotip, Klip Kertas, Panah Merah
+        CreateDecorImage(buktiRoot.transform, "Selotip", assetBank != null ? assetBank.selotip : null, 964f, 82f, 132f, 43f);
+        CreateDecorImage(buktiRoot.transform, "Klip_Kertas", assetBank != null ? assetBank.klipKertas : null, 812f, 72f, 28f, 85f);
+        CreateDecorImage(buktiRoot.transform, "Panah_Merah", assetBank != null ? assetBank.panahMerah : null, 1215f, 124f, 67f, 118f);
+
+        // Stempel (1098, 439, 213, 65)
+        GameObject stObj = new GameObject("Stempel_Detail");
+        stObj.transform.SetParent(buktiRoot.transform, false);
+        PlaceFigmaRect(stObj.AddComponent<RectTransform>(), 1098f, 439f, 213f, 65f);
+        detailStempelImg = stObj.AddComponent<Image>();
+        detailStempelImg.preserveAspect = true;
+        detailStempelImg.raycastTarget = false;
+
+        // Clue Detail Title & Field Notes
+        detailTitleText = CreateTMP("DetailTitle", buktiRoot.transform, fontTypewriter, 20f, FontStyles.Bold, ColInkDark);
+        detailTitleText.alignment = TextAlignmentOptions.TopLeft;
+        detailTitleText.enableWordWrapping = true;
+        PlaceFigmaRect(detailTitleText.rectTransform, 780f, 462f, 312f, 58f);
+
+        detailFieldNoteText = CreateTMP("FieldNotes", buktiRoot.transform, fontHandwriting, 17f, FontStyles.Italic, ColInkDark);
+        detailFieldNoteText.alignment = TextAlignmentOptions.TopLeft;
+        detailFieldNoteText.enableWordWrapping = true;
+        PlaceFigmaRect(detailFieldNoteText.rectTransform, 780f, 530f, 520f, 155f);
+
+        // Catatan Nadia Box (779, 700, 533, 137, slight tilt)
+        detailNadiaBox = new GameObject("Catatan_Nadia");
+        detailNadiaBox.transform.SetParent(buktiRoot.transform, false);
+        PlaceFigmaRect(detailNadiaBox.AddComponent<RectTransform>(), 779f, 700f, 533f, 137f, 1.2f);
+        Image nadiaBg = detailNadiaBox.AddComponent<Image>();
+        nadiaBg.color = ColCardCream;
+
+        TextMeshProUGUI nadiaH = CreateTMP("NadiaHeader", detailNadiaBox.transform, fontTypewriter, 13.5f, FontStyles.Bold, ColRedAccent);
+        nadiaH.text = "Kata Nadia di radio (STADI 2025):";
+        nadiaH.alignment = TextAlignmentOptions.TopLeft;
+        RectTransform nhR = nadiaH.rectTransform;
+        nhR.anchorMin = new Vector2(0.035f, 0.72f);
+        nhR.anchorMax = new Vector2(0.965f, 0.92f);
+        nhR.offsetMin = Vector2.zero;
+        nhR.offsetMax = Vector2.zero;
+
+        detailNadiaBodyText = CreateTMP("NadiaBody", detailNadiaBox.transform, fontHandwriting, 15.5f, FontStyles.Italic, ColInkDark);
+        detailNadiaBodyText.alignment = TextAlignmentOptions.TopLeft;
+        detailNadiaBodyText.enableWordWrapping = true;
+        RectTransform nbR = detailNadiaBodyText.rectTransform;
+        nbR.anchorMin = new Vector2(0.035f, 0.08f);
+        nbR.anchorMax = new Vector2(0.965f, 0.70f);
+        nbR.offsetMin = Vector2.zero;
+        nbR.offsetMax = Vector2.zero;
+    }
+
+    private void BuildDeduksiTab(Transform bookStage)
+    {
+        deduksiRoot = new GameObject("TabContent_Deduksi");
+        deduksiRoot.transform.SetParent(bookStage, false);
+        StretchFill(deduksiRoot.AddComponent<RectTransform>(), 0f, 0f);
+
+        // Left Page Header
+        TextMeshProUGUI subL = CreateTMP("SubHeaderL", deduksiRoot.transform, fontTypewriter, 15.5f, FontStyles.Normal, ColInkMuted);
+        subL.text = "Analisis lapangan Rangga";
+        PlaceFigmaRect(subL.rectTransform, 140f, 92f, 520f, 24f);
+
+        TextMeshProUGUI mainL = CreateTMP("MainHeaderL", deduksiRoot.transform, fontTypewriter, 31f, FontStyles.Bold, ColInkDark);
+        mainL.text = "Meja Deduksi";
+        PlaceFigmaRect(mainL.rectTransform, 140f, 126f, 520f, 44f);
+
+        TextMeshProUGUI introL = CreateTMP("IntroL", deduksiRoot.transform, fontHandwriting, 15f, FontStyles.Italic, ColInkMuted);
+        introL.text = "Hubungkan 2 Bukti: klik 2 kartu bukti yang berkaitan untuk menarik benang merah & membongkar alibi bencana alam.";
+        introL.enableWordWrapping = true;
+        PlaceFigmaRect(introL.rectTransform, 140f, 174f, 524f, 54f);
+
+        // 2x2 Polaroid Deduction Cards (exact Figma positions & tilts)
+        Vector4[] cardRects = new Vector4[]
+        {
+            new Vector4(134f, 239f, 249f, 205f), // CLUE-01
+            new Vector4(415f, 232f, 248f, 204f), // CLUE-02
+            new Vector4(143f, 469f, 247f, 202f), // CLUE-03
+            new Vector4(411f, 462f, 248f, 204f)  // CLUE-04
+        };
+        float[] cardTilts = new float[] { 2.2f, -1.8f, -1.5f, 1.9f };
+        Vector2[] pinPos = new Vector2[]
+        {
+            new Vector2(252f, 237f),
+            new Vector2(532f, 229f),
+            new Vector2(260f, 465f),
+            new Vector2(528f, 459f)
+        };
+        Vector2[] badgePos = new Vector2[]
+        {
+            new Vector2(278f, 260f),
+            new Vector2(558f, 252f),
+            new Vector2(286f, 488f),
+            new Vector2(554f, 482f)
+        };
+
+        for (int i = 0; i < 4; i++)
+        {
+            int capturedCard = i;
+            Vector4 cr = cardRects[i];
+
+            GameObject cardObj = new GameObject($"Kartu_CLUE0{i + 1}");
+            cardObj.transform.SetParent(deduksiRoot.transform, false);
+            PlaceFigmaRect(cardObj.AddComponent<RectTransform>(), cr.x, cr.y, cr.z, cr.w, cardTilts[i]);
+
+            Image cImg = cardObj.AddComponent<Image>();
+            Sprite cSprite = GetDeduksiCardSprite(i);
+            if (cSprite != null)
+            {
+                cImg.sprite = cSprite;
+                cImg.preserveAspect = true;
+            }
+            else
+            {
+                cImg.color = ColCardCream;
+            }
+            dedCardImages[i] = cImg;
+
+            Outline outl = cardObj.AddComponent<Outline>();
+            outl.effectColor = ColRedAccent;
+            outl.effectDistance = new Vector2(3.5f, -3.5f);
+            outl.enabled = false;
+            dedCardOutlines[i] = outl;
+
+            Button cBtn = cardObj.AddComponent<Button>();
+            cBtn.onClick.AddListener(() => OnDeduksiCardClicked(capturedCard));
+
+            // Locked overlay if player hasn't found this clue in the world yet
+            GameObject lockObj = new GameObject("LockedBanner");
+            lockObj.transform.SetParent(cardObj.transform, false);
+            RectTransform lR = lockObj.AddComponent<RectTransform>();
+            lR.anchorMin = new Vector2(0.08f, 0.36f);
+            lR.anchorMax = new Vector2(0.92f, 0.64f);
+            lR.offsetMin = Vector2.zero;
+            lR.offsetMax = Vector2.zero;
+            Image lBg = lockObj.AddComponent<Image>();
+            lBg.color = new Color(0.16f, 0.14f, 0.11f, 0.85f);
+            lBg.raycastTarget = false;
+            TextMeshProUGUI lTxt = CreateTMP("Text", lockObj.transform, fontTypewriter, 11.5f, FontStyles.Bold, ColBtnTextLight);
+            lTxt.text = "BELUM DITEMUKAN";
+            lTxt.alignment = TextAlignmentOptions.Center;
+            lTxt.raycastTarget = false;
+            StretchFill(lTxt.rectTransform, 4f, 2f);
+            dedLockedOverlays[i] = lockObj;
+
+            // Badge TERHUBUNG (placed on top of card corner in book space)
+            GameObject badgeObj = new GameObject($"Terhubung_{i + 1}");
+            badgeObj.transform.SetParent(deduksiRoot.transform, false);
+            PlaceFigmaRect(badgeObj.AddComponent<RectTransform>(), badgePos[i].x, badgePos[i].y, 90f, 18f);
+            Image bImg = badgeObj.AddComponent<Image>();
+            if (assetBank != null && assetBank.badgeTerhubung != null)
+            {
+                bImg.sprite = assetBank.badgeTerhubung;
+                bImg.preserveAspect = true;
+            }
+            else
+            {
+                bImg.color = ColRedAccent;
+            }
+            bImg.raycastTarget = false;
+            badgeObj.SetActive(false);
+            dedConnectedBadges[i] = badgeObj;
+        }
+
+        // Red Detective Strings (Benang Merah) rendered above cards and below pins
+        benangFisikObj = CreateDecorImage(deduksiRoot.transform, "Benang_Merah_Fisik", assetBank != null ? assetBank.benangMerahFisik : null, 267f, 236f, 272f, 236f);
+        benangDokumenObj = CreateDecorImage(deduksiRoot.transform, "Benang_Merah_Dokumen", assetBank != null ? assetBank.benangMerahDokumen : null, 259f, 244f, 276f, 222f);
+        if (benangFisikObj != null) benangFisikObj.SetActive(false);
+        if (benangDokumenObj != null) benangDokumenObj.SetActive(false);
+
+        // Red Push-Pins (on top of strings)
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject pinObj = CreateDecorImage(deduksiRoot.transform, $"Pin_{i + 1}", assetBank != null ? assetBank.pinMerah : null, pinPos[i].x, pinPos[i].y, 16f, 16f);
+            dedPinRects[i] = pinObj.GetComponent<RectTransform>();
+        }
+
+        // Pesan Salah Box (139, 695, 531, 99, slight tilt)
+        mismatchBoxObj = new GameObject("Pesan_Salah");
+        mismatchBoxObj.transform.SetParent(deduksiRoot.transform, false);
+        PlaceFigmaRect(mismatchBoxObj.AddComponent<RectTransform>(), 139f, 695f, 531f, 96f, 1.0f);
+        Image mmBg = mismatchBoxObj.AddComponent<Image>();
+        mmBg.color = ColCardCream;
+        Outline mmOut = mismatchBoxObj.AddComponent<Outline>();
+        mmOut.effectColor = ColRedAccent;
+        mmOut.effectDistance = new Vector2(1.5f, -1.5f);
+
+        mismatchBoxText = CreateTMP("MismatchText", mismatchBoxObj.transform, fontHandwriting, 15.5f, FontStyles.Italic, ColRedAccent);
+        mismatchBoxText.alignment = TextAlignmentOptions.MidlineLeft;
+        mismatchBoxText.enableWordWrapping = true;
+        StretchFill(mismatchBoxText.rectTransform, 16f, 10f);
+        mismatchBoxObj.SetActive(false);
+
+        // Right Page Header
+        TextMeshProUGUI subR = CreateTMP("SubHeaderR", deduksiRoot.transform, fontTypewriter, 15.5f, FontStyles.Normal, ColInkMuted);
+        subR.text = "Eureka Moment — Sintesis Bukti";
+        PlaceFigmaRect(subR.rectTransform, 776f, 92f, 520f, 24f);
+
+        TextMeshProUGUI mainR = CreateTMP("MainHeaderR", deduksiRoot.transform, fontTypewriter, 28f, FontStyles.Bold, ColInkDark);
+        mainR.text = "Kesimpulan Investigasi";
+        PlaceFigmaRect(mainR.rectTransform, 776f, 126f, 540f, 40f);
+
+        // Kesimpulan 1 & 2 Cards
+        CreateConclusionBox(deduksiRoot.transform, "Kesimpulan_1", 775f, 184f, 532f, 184f,
+            out concl1Bg, out concl1Rect, out concl1TopText, out concl1TitleText, out concl1BodyText, out concl1EurekaObj);
+        CreateConclusionBox(deduksiRoot.transform, "Kesimpulan_2", 775f, 376f, 532f, 184f,
+            out concl2Bg, out concl2Rect, out concl2TopText, out concl2TitleText, out concl2BodyText, out concl2EurekaObj);
+
+        // Status Konfrontasi Pak Hendra (Zona 4)
+        TextMeshProUGUI stHeader = CreateTMP("ConfrontHeader", deduksiRoot.transform, fontTypewriter, 13.5f, FontStyles.Bold, ColInkDark);
+        stHeader.text = "Status Konfrontasi Pak Hendra (Zona 4)";
+        PlaceFigmaRect(stHeader.rectTransform, 776f, 582f, 410f, 22f);
+
+        dedCountText = CreateTMP("DedCount", deduksiRoot.transform, fontTypewriter, 13f, FontStyles.Bold, ColRedAccent);
+        dedCountText.alignment = TextAlignmentOptions.TopRight;
+        PlaceFigmaRect(dedCountText.rectTransform, 1185f, 582f, 122f, 22f);
+
+        confrontHeadlineText = CreateTMP("ConfrontHeadline", deduksiRoot.transform, fontTypewriter, 14f, FontStyles.Bold, ColRedAccent);
+        confrontHeadlineText.enableWordWrapping = true;
+        PlaceFigmaRect(confrontHeadlineText.rectTransform, 776f, 610f, 532f, 34f);
+
+        confrontBodyText = CreateTMP("ConfrontBody", deduksiRoot.transform, fontHandwriting, 15.5f, FontStyles.Italic, ColInkDark);
+        confrontBodyText.enableWordWrapping = true;
+        PlaceFigmaRect(confrontBodyText.rectTransform, 776f, 654f, 515f, 88f);
+
+        // Reset Deduksi Button (776, 760, 180, 40)
+        GameObject resetObj = new GameObject("Reset_Deduksi");
+        resetObj.transform.SetParent(deduksiRoot.transform, false);
+        PlaceFigmaRect(resetObj.AddComponent<RectTransform>(), 776f, 760f, 180f, 40f);
+        Image rImg = resetObj.AddComponent<Image>();
+        rImg.color = ColInkDark;
+        Button rBtn = resetObj.AddComponent<Button>();
+        rBtn.onClick.AddListener(OnResetDeductionClicked);
+
+        TextMeshProUGUI rTxt = CreateTMP("Label", resetObj.transform, fontTypewriter, 13.5f, FontStyles.Bold, ColBtnTextLight);
+        rTxt.text = "Reset Deduksi";
+        rTxt.alignment = TextAlignmentOptions.Center;
+        StretchFill(rTxt.rectTransform, 6f, 2f);
+    }
+
+    private void CreateConclusionBox(
         Transform parent,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        TMP_FontAsset font,
+        string name,
+        float x, float y, float w, float h,
         out Image bgImg,
-        out TextMeshProUGUI labelTmp)
+        out RectTransform rect,
+        out TextMeshProUGUI topTmp,
+        out TextMeshProUGUI titleTmp,
+        out TextMeshProUGUI bodyTmp,
+        out GameObject eurekaObj)
+    {
+        GameObject box = new GameObject(name);
+        box.transform.SetParent(parent, false);
+        rect = box.AddComponent<RectTransform>();
+        PlaceFigmaRect(rect, x, y, w, h);
+        bgImg = box.AddComponent<Image>();
+        bgImg.color = ColCardLocked;
+
+        topTmp = CreateTMP("TopTag", box.transform, fontTypewriter, 12f, FontStyles.Bold, ColInkMuted);
+        topTmp.alignment = TextAlignmentOptions.TopLeft;
+        RectTransform topR = topTmp.rectTransform;
+        topR.anchorMin = new Vector2(0.03f, 0.80f);
+        topR.anchorMax = new Vector2(0.74f, 0.94f);
+        topR.offsetMin = Vector2.zero;
+        topR.offsetMax = Vector2.zero;
+
+        TextMeshProUGUI eurekaTmp = CreateTMP("EurekaStamp", box.transform, fontTypewriter, 18f, FontStyles.Bold, ColRedAccent);
+        eurekaTmp.text = "EUREKA!";
+        eurekaTmp.alignment = TextAlignmentOptions.TopRight;
+        RectTransform euR = eurekaTmp.rectTransform;
+        euR.anchorMin = new Vector2(0.75f, 0.78f);
+        euR.anchorMax = new Vector2(0.97f, 0.95f);
+        euR.offsetMin = Vector2.zero;
+        euR.offsetMax = Vector2.zero;
+        eurekaObj = eurekaTmp.gameObject;
+        eurekaObj.SetActive(false);
+
+        titleTmp = CreateTMP("Title", box.transform, fontTypewriter, 15f, FontStyles.Bold, ColInkDark);
+        titleTmp.alignment = TextAlignmentOptions.TopLeft;
+        titleTmp.enableWordWrapping = true;
+        RectTransform titR = titleTmp.rectTransform;
+        titR.anchorMin = new Vector2(0.03f, 0.52f);
+        titR.anchorMax = new Vector2(0.78f, 0.80f);
+        titR.offsetMin = Vector2.zero;
+        titR.offsetMax = Vector2.zero;
+
+        bodyTmp = CreateTMP("Body", box.transform, fontHandwriting, 14.5f, FontStyles.Italic, ColInkMuted);
+        bodyTmp.alignment = TextAlignmentOptions.TopLeft;
+        bodyTmp.enableWordWrapping = true;
+        RectTransform bodR = bodyTmp.rectTransform;
+        bodR.anchorMin = new Vector2(0.03f, 0.06f);
+        bodR.anchorMax = new Vector2(0.97f, 0.52f);
+        bodR.offsetMin = Vector2.zero;
+        bodR.offsetMax = Vector2.zero;
+    }
+
+    private GameObject CreateDecorImage(Transform parent, string name, Sprite sprite, float x, float y, float w, float h)
     {
         GameObject obj = new GameObject(name);
         obj.transform.SetParent(parent, false);
-        RectTransform rect = obj.AddComponent<RectTransform>();
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-
-        bgImg = obj.AddComponent<Image>();
-        bgImg.color = new Color(0.08f, 0.10f, 0.13f, 0.90f);
-
-        Outline outline = obj.AddComponent<Outline>();
-        outline.effectColor = new Color(0.85f, 0.72f, 0.35f, 0.55f);
-        outline.effectDistance = new Vector2(1.5f, -1.5f);
-
-        obj.AddComponent<Button>();
-
-        labelTmp = CreateTMP("Label", obj.transform, font, 14.5f, FontStyles.Normal, Color.white);
-        labelTmp.alignment = TextAlignmentOptions.Center;
-        labelTmp.enableWordWrapping = true;
-        StretchFill(labelTmp.rectTransform, 10f, 8f);
-
+        PlaceFigmaRect(obj.AddComponent<RectTransform>(), x, y, w, h);
+        Image img = obj.AddComponent<Image>();
+        if (sprite != null)
+        {
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            img.color = Color.white;
+        }
+        else
+        {
+            img.color = Color.clear;
+        }
+        img.raycastTarget = false;
         return obj;
     }
 
-    private void CreateConclusionCard(
-        string name,
-        Transform parent,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        TMP_FontAsset font,
-        out Image bgImg,
-        out TextMeshProUGUI titleTmp,
-        out TextMeshProUGUI bodyTmp)
+    private static void PlaceFigmaRect(RectTransform rt, float x, float y, float w, float h, float rotDeg = 0f)
     {
-        GameObject card = new GameObject(name);
-        card.transform.SetParent(parent, false);
-        RectTransform rect = card.AddComponent<RectTransform>();
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-
-        bgImg = card.AddComponent<Image>();
-        bgImg.color = new Color(0.09f, 0.11f, 0.14f, 0.90f);
-
-        Outline outline = card.AddComponent<Outline>();
-        outline.effectColor = new Color(0.32f, 0.38f, 0.45f, 0.55f);
-        outline.effectDistance = new Vector2(1f, -1f);
-
-        titleTmp = CreateTMP("Title", card.transform, font, 15f, FontStyles.Bold, Color.white);
-        titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
-        RectTransform tRect = titleTmp.rectTransform;
-        tRect.anchorMin = new Vector2(0.025f, 0.62f);
-        tRect.anchorMax = new Vector2(0.975f, 0.96f);
-        tRect.offsetMin = Vector2.zero;
-        tRect.offsetMax = Vector2.zero;
-
-        bodyTmp = CreateTMP("Body", card.transform, font, 13.5f, FontStyles.Normal, new Color(0.75f, 0.80f, 0.85f, 0.95f));
-        bodyTmp.alignment = TextAlignmentOptions.TopLeft;
-        bodyTmp.enableWordWrapping = true;
-        RectTransform bRect = bodyTmp.rectTransform;
-        bRect.anchorMin = new Vector2(0.025f, 0.06f);
-        bRect.anchorMax = new Vector2(0.975f, 0.60f);
-        bRect.offsetMin = Vector2.zero;
-        bRect.offsetMax = Vector2.zero;
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(w, h);
+        rt.anchoredPosition = new Vector2(x + w * 0.5f, -(y + h * 0.5f));
+        rt.localEulerAngles = new Vector3(0f, 0f, rotDeg);
     }
 
     private static TextMeshProUGUI CreateTMP(string name, Transform parent, TMP_FontAsset font, float size, FontStyles style, Color color)
